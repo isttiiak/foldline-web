@@ -7,9 +7,10 @@ import {
   rateLimitGlobal,
 } from "@/features/rate-limit/server/rate-limit";
 import type { RateLimitPolicy } from "@/features/rate-limit/policies";
+import { hasBanglaScript, romanizeBangla } from "@/features/search/romanize";
 import { metadataEnv } from "@/lib/env";
 
-import { mergeCandidates } from "../merge";
+import { mergeCandidates, mergeSearchResults } from "../merge";
 import {
   googleBooksIsbnUrl,
   googleBooksSearchUrl,
@@ -192,30 +193,49 @@ export async function lookupIsbn(
   return { ok: false, reason: anyUnavailable ? "busy" : "not_found" };
 }
 
-/** Books matching a free-text query: Open Library, else Google Books. Empty is fine. */
+/**
+ * Books matching a free-text query: Open Library and Google Books in parallel,
+ * merged and deduplicated. Bangla queries also query Open Library with a
+ * romanised variant (Open Library stores many Bengali titles in Latin script).
+ */
 export async function searchBooks(
   query: string,
   deps: LookupDeps = defaultDeps(),
 ): Promise<LookupResult<BookCandidate[]>> {
   const key = cacheKey("search", query);
-  const openLibrary = await withCache(
-    deps.store,
-    "openlibrary",
-    key,
-    CACHE_TTL_SECONDS.search,
-    () => openLibrarySearch(deps, query),
-  );
-  if (openLibrary.status === "found")
-    return { ok: true, value: openLibrary.value };
+  const romanized = hasBanglaScript(query) ? romanizeBangla(query).trim() : "";
+  const hasVariant = Boolean(romanized && romanized !== query.trim());
 
-  const google = await withCache(
-    deps.store,
-    "googlebooks",
-    key,
-    CACHE_TTL_SECONDS.search,
-    () => googleBooks(deps, googleBooksSearchUrl(query, deps.googleBooksKey)),
-  );
-  if (google.status === "found") return { ok: true, value: google.value };
+  const [openLibrary, openLibraryRomanized, google] = await Promise.all([
+    withCache(deps.store, "openlibrary", key, CACHE_TTL_SECONDS.search, () =>
+      openLibrarySearch(deps, query),
+    ),
+    hasVariant
+      ? withCache(
+          deps.store,
+          "openlibrary",
+          cacheKey("search", romanized),
+          CACHE_TTL_SECONDS.search,
+          () => openLibrarySearch(deps, romanized),
+        )
+      : Promise.resolve<ProviderOutcome<BookCandidate[]>>({
+          status: "not_found",
+        }),
+    withCache(deps.store, "googlebooks", key, CACHE_TTL_SECONDS.search, () =>
+      googleBooks(deps, googleBooksSearchUrl(query, deps.googleBooksKey)),
+    ),
+  ]);
+
+  const lists: BookCandidate[][] = [];
+  if (openLibrary.status === "found") lists.push(openLibrary.value);
+  if (openLibraryRomanized.status === "found") {
+    lists.push(openLibraryRomanized.value);
+  }
+  if (google.status === "found") lists.push(google.value);
+
+  const merged = mergeSearchResults(lists);
+  if (merged.length > 0) return { ok: true, value: merged };
+
   // Without a contact email Open Library is off, not busy.
   const openLibraryDown =
     openLibrary.status === "unavailable" || deps.openLibraryContact === null;

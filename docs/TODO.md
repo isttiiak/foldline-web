@@ -26,7 +26,7 @@ This queue overrides the `docs/ROADMAP.md` order. How to work:
        authors and translators, publisher, edition/printing, year (accept Bangla numerals), pages,
        ISBN (optional), language, cover photo. Check which fields exist on works/editions first; a
        migration only if needed.
-3. [ ] Bengali books, part 2: Bengali-aware search, design from "Later" below (`romanize.ts`,
+3. [x] Bengali books, part 2: Bengali-aware search, design from "Later" below (`romanize.ts`,
        `phonetic.ts`, `match.ts` in `src/features/search/`; library page and palette; romanised
        query variants for Open Library). Test with real titles (adarsha/adarsh/আদর্শ,
        productive/প্রোডাক্টিভ). (Shared Bengali catalogue + admin panel: DEFERRED to its own

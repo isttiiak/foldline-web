@@ -50,6 +50,15 @@ export function devLoginSecret(): string | null {
   return parsed.success ? parsed.data : null;
 }
 
+/**
+ * Secret that authenticates scheduled Vercel Cron calls (e.g. /api/cron/keepalive).
+ * Returns null when unset or shorter than 16 characters so the route stays closed.
+ */
+export function cronSecret(): string | null {
+  const parsed = z.string().min(16).safeParse(process.env.CRON_SECRET);
+  return parsed.success ? parsed.data : null;
+}
+
 const metadataSchema = z.object({
   OPEN_LIBRARY_CONTACT_EMAIL: z.email().optional().catch(undefined),
   GOOGLE_BOOKS_API_KEY: z.string().min(1).optional().catch(undefined),

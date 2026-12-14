@@ -247,7 +247,7 @@ describe("lookupIsbn", () => {
 });
 
 describe("searchBooks", () => {
-  test("uses Open Library first", async () => {
+  test("queries Open Library and Google Books in parallel and merges results", async () => {
     const d = deps({
       routes: [
         { match: "openlibrary.org/search.json", body: OL_SEARCH },
@@ -255,15 +255,72 @@ describe("searchBooks", () => {
       ],
     });
     const result = await searchBooks("pather panchali", d);
-    expect(result).toMatchObject({
-      ok: true,
-      value: [{ provider: "openlibrary" }],
-    });
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.value.map((book) => book.provider)).toEqual([
+      "openlibrary",
+      "googlebooks",
+    ]);
+    expect(
+      vi
+        .mocked(d.fetchJson)
+        .mock.calls.some(([url]) => url.includes("openlibrary.org")),
+    ).toBe(true);
     expect(
       vi
         .mocked(d.fetchJson)
         .mock.calls.some(([url]) => url.includes("googleapis.com")),
-    ).toBe(false);
+    ).toBe(true);
+  });
+
+  test("deduplicates overlapping books from Open Library and Google Books", async () => {
+    const d = deps({
+      routes: [
+        {
+          match: "openlibrary.org/search.json",
+          body: {
+            numFound: 1,
+            docs: [
+              {
+                key: "/works/OL61982W",
+                title: "The Odyssey",
+                author_name: ["Homer"],
+                cover_i: 8231856,
+              },
+            ],
+          },
+        },
+        GB_ROUTE,
+      ],
+    });
+    const result = await searchBooks("odyssey", d);
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.value).toHaveLength(1);
+    expect(result.value[0]).toMatchObject({
+      provider: "openlibrary",
+      title: "The Odyssey",
+      description: "The epic of Odysseus' return home.\nA classic.",
+      providerIds: {
+        openlibrary: { work: "OL61982W" },
+        googlebooks: { volume: "4nvTswEACAAJ" },
+      },
+    });
+  });
+
+  test("queries Open Library with a romanised variant for Bangla queries", async () => {
+    const d = deps({
+      routes: [
+        { match: "q=pother", body: OL_SEARCH },
+        { match: "openlibrary.org/search.json", body: { docs: [] } },
+        { match: "googleapis.com", body: { totalItems: 0 } },
+      ],
+    });
+    const result = await searchBooks("পথের পাঁচালী", d);
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.value).toHaveLength(1);
+    expect(result.value[0]?.provider).toBe("openlibrary");
   });
 
   test("falls back to Google Books when Open Library finds nothing", async () => {
