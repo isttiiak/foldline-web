@@ -14,6 +14,7 @@ import {
   type StateCounts,
 } from "@/features/library/query";
 import { getBookLinks } from "@/features/shelves/server/queries";
+import { chunkItems, fetchAllPages } from "@/lib/supabase/paginate";
 import { createClient } from "@/lib/supabase/server";
 
 export type ShelfBook = {
@@ -27,7 +28,7 @@ export type ShelfBook = {
   fraction: number | null;
 };
 
-const FETCH_LIMIT = 1000;
+const ID_CHUNK_SIZE = 100;
 
 export type Library = {
   books: ShelfBook[];
@@ -39,6 +40,12 @@ export type Library = {
   hasBooks: boolean;
 };
 
+const WORKS_SELECT = `id, title, created_at,
+  work_authors(position, role, authors(name)),
+  editions!editions_work_id_user_id_fkey(id, format, cover_url, cover_storage_path, cover_design, field_locks, created_at),
+  reads(id, state, edition_id, rating, created_at, started_on, finished_on, stopped_on,
+        progress_events(fraction, occurred_at))`;
+
 /** Work ids whose title or an author's name contains the search text (trigram-indexed). */
 async function searchWorkIds(
   supabase: Awaited<ReturnType<typeof createClient>>,
@@ -46,16 +53,22 @@ async function searchWorkIds(
 ): Promise<Set<string> | null> {
   const pattern = likePattern(term);
   const [titles, authors] = await Promise.all([
-    supabase
-      .from("works")
-      .select("id")
-      .ilike("title", pattern)
-      .limit(FETCH_LIMIT),
-    supabase
-      .from("authors")
-      .select("work_authors(work_id)")
-      .ilike("name", pattern)
-      .limit(FETCH_LIMIT),
+    fetchAllPages((from, to) =>
+      supabase
+        .from("works")
+        .select("id")
+        .ilike("title", pattern)
+        .order("id")
+        .range(from, to),
+    ),
+    fetchAllPages((from, to) =>
+      supabase
+        .from("authors")
+        .select("work_authors(work_id)")
+        .ilike("name", pattern)
+        .order("id")
+        .range(from, to),
+    ),
   ]);
   if (titles.error || authors.error) {
     console.error(
@@ -74,23 +87,70 @@ async function searchWorkIds(
 async function readStatuses(
   supabase: Awaited<ReturnType<typeof createClient>>,
 ): Promise<Map<string, string>> {
-  const { data, error } = await supabase
-    .from("reads")
-    .select("id, custom_status_id")
-    .not("custom_status_id", "is", null)
-    .limit(FETCH_LIMIT * 4);
+  const { data, error } = await fetchAllPages((from, to) =>
+    supabase
+      .from("reads")
+      .select("id, custom_status_id")
+      .not("custom_status_id", "is", null)
+      .order("id")
+      .range(from, to),
+  );
   if (error) console.error(`[library] statuses read failed: ${error.message}`);
   return new Map(
-    (data ?? []).flatMap((read) =>
+    data.flatMap((read) =>
       read.custom_status_id ? [[read.id, read.custom_status_id]] : [],
     ),
+  );
+}
+
+async function fetchLibraryWorks(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  matchedIds: Set<string> | null,
+) {
+  if (matchedIds !== null) {
+    const chunks = chunkItems([...matchedIds], ID_CHUNK_SIZE);
+    const results = await Promise.all(
+      chunks.map((ids) =>
+        supabase
+          .from("works")
+          .select(WORKS_SELECT)
+          .in("id", ids)
+          .order("created_at", { ascending: false })
+          .order("id", { ascending: false })
+          .order("occurred_at", {
+            referencedTable: "reads.progress_events",
+            ascending: false,
+          })
+          .limit(1, { referencedTable: "reads.progress_events" }),
+      ),
+    );
+    const failed = results.find((res) => res.error);
+    if (failed?.error) return { data: [], error: failed.error };
+    return {
+      data: results.flatMap((res) => res.data ?? []),
+      error: null,
+    };
+  }
+
+  return fetchAllPages((from, to) =>
+    supabase
+      .from("works")
+      .select(WORKS_SELECT)
+      .order("created_at", { ascending: false })
+      .order("id", { ascending: false })
+      .order("occurred_at", {
+        referencedTable: "reads.progress_events",
+        ascending: false,
+      })
+      .limit(1, { referencedTable: "reads.progress_events" })
+      .range(from, to),
   );
 }
 
 /**
  * The reader's books for the library page: searched, filtered and sorted. State
  * lives on a work's latest read, so filtering and sorting run here on the loaded
- * rows (a personal library is small); search uses the trigram indexes.
+ * rows; search uses the trigram indexes and only fetches matched work ids.
  */
 export async function getLibrary(params: LibraryParams): Promise<Library> {
   const empty: Library = {
@@ -103,25 +163,17 @@ export async function getLibrary(params: LibraryParams): Promise<Library> {
   const supabase = await createClient();
   const matching = params.q ? await searchWorkIds(supabase, params.q) : null;
   if (params.q && matching === null) return empty;
+  if (matching && matching.size === 0) {
+    const { data: anyWork } = await supabase
+      .from("works")
+      .select("id")
+      .limit(1);
+    return { ...empty, hasBooks: (anyWork?.length ?? 0) > 0 };
+  }
 
   const linksRead = getBookLinks(supabase);
   const statusesRead = readStatuses(supabase);
-  const { data, error } = await supabase
-    .from("works")
-    .select(
-      `id, title, created_at,
-       work_authors(position, role, authors(name)),
-       editions!editions_work_id_user_id_fkey(id, format, cover_url, cover_storage_path, cover_design, field_locks, created_at),
-       reads(id, state, edition_id, rating, created_at, started_on, finished_on, stopped_on,
-             progress_events(fraction, occurred_at))`,
-    )
-    .order("created_at", { ascending: false })
-    .order("occurred_at", {
-      referencedTable: "reads.progress_events",
-      ascending: false,
-    })
-    .limit(1, { referencedTable: "reads.progress_events" })
-    .limit(FETCH_LIMIT);
+  const { data, error } = await fetchLibraryWorks(supabase, matching);
   if (error) {
     console.error(`[library] read failed: ${error.message}`);
     return empty;

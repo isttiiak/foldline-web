@@ -1,6 +1,7 @@
 "use client";
 
 import { Loader2 } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useId, useState, useTransition } from "react";
 
@@ -23,6 +24,7 @@ import {
 import {
   addEditionAction,
   type AddEditionResult,
+  enrichEditionBackgroundAction,
   type SaveResult,
   setCoverDesignAction,
   updateEditionAction,
@@ -87,6 +89,7 @@ function EditionForm({
   const tForm = useTranslations("AddBook.form");
   const tFormats = useTranslations("AddBook.formats");
   const tErrors = useTranslations("BookDetail.errors");
+  const router = useRouter();
   const id = useId();
   const languageName = useLanguageName();
   const [format, setFormat] = useState<EditionFormat>(
@@ -135,7 +138,16 @@ function EditionForm({
           })
         : await addEditionAction({ workId, ...values });
       setResult(next);
-      if (next.status !== "error") onDone();
+      if (next.status !== "error") {
+        if (next.enrichEditionId) {
+          void enrichEditionBackgroundAction(next.enrichEditionId)
+            .then((enriched) => {
+              if (enriched.changed) router.refresh();
+            })
+            .catch(() => {});
+        }
+        onDone();
+      }
     });
   }
 

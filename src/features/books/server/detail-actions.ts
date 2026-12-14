@@ -1,7 +1,6 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { after } from "next/server";
 import { z } from "zod";
 
 import { COVER_DESIGN_LOCK } from "@/features/covers/designs";
@@ -25,11 +24,11 @@ import { deleteWorks } from "./delete";
 import { refreshLibrary, signedInClient, type Supabase } from "./guard";
 
 export type SaveResult = ActionResult<
-  { status: "saved"; savedAt: number },
+  { status: "saved"; savedAt: number; enrichEditionId?: string },
   "duplicate"
 >;
 export type AddEditionResult = ActionResult<
-  { status: "added"; editionId: string },
+  { status: "added"; editionId: string; enrichEditionId?: string },
   "duplicate"
 >;
 export type RemoveEditionResult = ActionResult<
@@ -43,18 +42,13 @@ export type RefreshResult = ActionResult<
 
 const rateLimited = { status: "error", reason: "rateLimited" } as const;
 const generic = { status: "error", reason: "generic" } as const;
-const saved = () => ({ status: "saved", savedAt: Date.now() }) as const;
+const saved = (enrichEditionId?: string) =>
+  ({
+    status: "saved",
+    savedAt: Date.now(),
+    ...(enrichEditionId ? { enrichEditionId } : {}),
+  }) as const;
 const idSchema = z.uuid();
-
-/** Fill gaps from the catalogues after replying; locked fields stay as typed. */
-function enrichLater(editionId: string) {
-  after(async () => {
-    const enriched = await enrichEdition(editionId);
-    if (!enriched.ok && enriched.reason === "error") {
-      console.error("[books] background enrichment failed");
-    }
-  });
-}
 
 async function isbnTaken(
   supabase: Supabase,
@@ -161,9 +155,8 @@ export async function updateEditionAction(input: unknown): Promise<SaveResult> {
     return generic;
   }
 
-  if (isbnChanged && columns.isbn_13) enrichLater(editionId);
   refreshLibrary();
-  return saved();
+  return saved(isbnChanged && columns.isbn_13 ? editionId : undefined);
 }
 
 /** Add another edition of a book (a translation, the audiobook, a new printing). */
@@ -207,9 +200,12 @@ export async function addEditionAction(
     return generic;
   }
 
-  if (columns.isbn_13) enrichLater(edition.id);
   refreshLibrary();
-  return { status: "added", editionId: edition.id };
+  return {
+    status: "added",
+    editionId: edition.id,
+    ...(columns.isbn_13 ? { enrichEditionId: edition.id } : {}),
+  };
 }
 
 /** Remove an edition (never the last one). Reads keep their history. */
@@ -372,6 +368,28 @@ export async function refreshEditionAction(
     status: "refreshed",
     changed: [...result.changed.work, ...result.changed.edition],
   };
+}
+
+/** Fill gaps from the catalogues in the background and refresh the UI when anything changed. */
+export async function enrichEditionBackgroundAction(
+  editionId: unknown,
+): Promise<{ changed: boolean }> {
+  const session = await signedInClient(RATE_LIMITS.bookRefresh);
+  if (!session) return { changed: false };
+  const id = idSchema.safeParse(editionId);
+  if (!id.success) return { changed: false };
+
+  const result = await enrichEdition(id.data);
+  if (!result.ok) {
+    if (result.reason === "error") {
+      console.error("[books] background enrichment failed");
+    }
+    return { changed: false };
+  }
+  const changed =
+    result.changed.work.length > 0 || result.changed.edition.length > 0;
+  if (changed) refreshLibrary();
+  return { changed };
 }
 
 /** Remove a book with all its editions, reads and progress, and its cover photos. */

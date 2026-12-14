@@ -154,7 +154,13 @@ export type AddBookField = keyof AddBookInput | "cover";
 
 export type AddBookState =
   | { status: "idle" }
-  | { status: "added"; workId: string; title: string; coverSaved: boolean }
+  | {
+      status: "added";
+      workId: string;
+      title: string;
+      coverSaved: boolean;
+      enrichEditionId?: string;
+    }
   | { status: "duplicate"; title: string }
   | {
       status: "error";
@@ -182,9 +188,11 @@ export function formValuesFrom(
   candidate: BookCandidate | null,
   /** An ISBN the reader typed that no catalogue knew. */
   typedIsbn = "",
+  /** A title the reader searched before switching to "Add by hand". */
+  typedTitle = "",
 ) {
   return {
-    title: candidate?.title ?? "",
+    title: candidate?.title ?? typedTitle,
     titleRomanized: "",
     subtitle: candidate?.subtitle ?? "",
     authors: candidate?.authors ?? [],

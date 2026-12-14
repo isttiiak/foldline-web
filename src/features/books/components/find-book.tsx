@@ -34,6 +34,12 @@ function byHandIsbn(text: string): string | undefined {
   return typed.kind === "isbn" ? typed.isbn13 : undefined;
 }
 
+/** A searched title in the box right now, so it can prefill the by-hand form. */
+function byHandTitle(text: string): string | undefined {
+  const typed = parseFindInput(text);
+  return typed.kind === "search" ? typed.query : undefined;
+}
+
 function failureOf(error: unknown): MetadataFailure | null {
   if (!error) return null;
   return error instanceof MetadataError ? error.reason : "network";
@@ -41,17 +47,20 @@ function failureOf(error: unknown): MetadataFailure | null {
 
 /** One box for a title, an author, an ISBN or a book link; then pick a match. */
 export function FindBook({
+  text,
+  onTextChange,
   onPick,
-  initialText = "",
 }: {
-  /** `isbn` is what the reader typed when no catalogue knew it. */
-  onPick: (candidate: BookCandidate | null, isbn?: string) => void;
-  /** Starts the box filled in, e.g. with a book shared from another app. */
-  initialText?: string;
+  text: string;
+  onTextChange: (text: string) => void;
+  /** `prefill` carries an ISBN or title the reader typed when switching to "Add by hand". */
+  onPick: (
+    candidate: BookCandidate | null,
+    prefill?: { isbn?: string; title?: string },
+  ) => void;
 }) {
   const t = useTranslations("AddBook.find");
   const id = useId();
-  const [text, setText] = useState(initialText);
   const intent = parseFindInput(useDebounced(text, 350));
 
   const search = useQuery({
@@ -114,7 +123,7 @@ export function FindBook({
             id={`${id}-q`}
             type="search"
             value={text}
-            onChange={(event) => setText(event.target.value)}
+            onChange={(event) => onTextChange(event.target.value)}
             placeholder={t("placeholder")}
             autoComplete="off"
             autoFocus
@@ -198,7 +207,9 @@ export function FindBook({
           variant="outline"
           size="lg"
           className="h-10 gap-2 rounded-xl px-4"
-          onClick={() => onPick(null, byHandIsbn(text))}
+          onClick={() =>
+            onPick(null, { isbn: byHandIsbn(text), title: byHandTitle(text) })
+          }
         >
           <PenLine className="size-4" aria-hidden />
           {t("byHand")}

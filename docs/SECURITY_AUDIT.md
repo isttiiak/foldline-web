@@ -67,11 +67,11 @@ Use this checklist to fix security issues, logical bugs, book-finding gaps, UX i
 
 ## 2. Logical Bugs (Next Batch)
 
-- [ ] **BUG-01:** Paginate past the 1,000-row cap in `getLibrary`, `getStats`, and `getPaletteBooks` (and pass matched IDs in `getLibrary` search).
-- [ ] **BUG-02:** Chunk `.or()` and `.in()` deletes in `src/features/undo/server/undo.ts` to prevent `414 URI Too Long`, and avoid deleting the undo row before replay succeeds.
-- [ ] **BUG-03:** Include rereads in `getStats` finished totals/pages/pace.
-- [ ] **BUG-04:** Refresh UI after background ISBN enrichment completes.
-- [ ] **BUG-05:** Preserve search query when switching to "Add by hand" or clicking Back in `AddBookFlow`.
+- [x] **BUG-01:** Paginate past the 1,000-row cap in `getLibrary`, `getStats`, and `getPaletteBooks` (and pass matched IDs in `getLibrary` search).
+- [x] **BUG-02:** Chunk `.or()` and `.in()` deletes in `src/features/undo/server/undo.ts` to prevent `414 URI Too Long`, and avoid deleting the undo row before replay succeeds.
+- [x] **BUG-03:** Include rereads in `getStats` finished totals/pages/pace.
+- [x] **BUG-04:** Refresh UI after background ISBN enrichment completes.
+- [x] **BUG-05:** Preserve search query when switching to "Add by hand" or clicking Back in `AddBookFlow`.
 
 ---
 

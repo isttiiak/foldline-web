@@ -57,12 +57,15 @@ const chip =
 export function BookForm({
   candidate,
   isbn,
+  initialTitle,
   onBack,
   onDone,
 }: {
   candidate: BookCandidate | null;
   /** An ISBN the reader typed that no catalogue knew; it prefills the field. */
   isbn?: string;
+  /** A search query the reader typed before switching to "Add by hand". */
+  initialTitle?: string;
   onBack: () => void;
   onDone: (state: Extract<AddBookState, { status: "added" }>) => void;
 }) {
@@ -71,7 +74,7 @@ export function BookForm({
   const tStates = useTranslations("AddBook.states");
   const id = useId();
   const tCovers = useTranslations("Covers");
-  const initial = formValuesFrom(candidate, isbn);
+  const initial = formValuesFrom(candidate, isbn, initialTitle);
 
   const [authors, setAuthors] = useState<string[]>(initial.authors);
   const [translators, setTranslators] = useState<string[]>(initial.translators);

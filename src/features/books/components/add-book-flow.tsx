@@ -3,6 +3,7 @@
 import { BookOpen, Plus } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 
@@ -12,13 +13,19 @@ import { springs } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
 import type { AddBookState } from "../schemas";
+import { enrichEditionBackgroundAction } from "../server/detail-actions";
 import { BookCover } from "./book-cover";
 import { BookForm } from "./book-form";
 import { FindBook } from "./find-book";
 
 type Step =
   | { name: "find" }
-  | { name: "form"; candidate: BookCandidate | null; isbn?: string }
+  | {
+      name: "form";
+      candidate: BookCandidate | null;
+      isbn?: string;
+      title?: string;
+    }
   | {
       name: "added";
       result: Extract<AddBookState, { status: "added" }>;
@@ -104,18 +111,25 @@ function Added({
 
 /** Find → check and complete → added. */
 export function AddBookFlow({ shared = null }: { shared?: string | null }) {
+  const router = useRouter();
   const [step, setStep] = useState<Step>({ name: "find" });
-  // A shared book fills the box once; "Add another" starts empty.
-  const [initialText, setInitialText] = useState(shared ?? "");
+  // A shared book fills the box once; kept across Back and cleared on "Add another".
+  const [query, setQuery] = useState(shared ?? "");
 
   return (
     <AnimatePresence mode="wait" initial={false}>
       {step.name === "find" && (
         <motion.div key="find" {...stepMotion}>
           <FindBook
-            initialText={initialText}
-            onPick={(candidate, isbn) =>
-              setStep({ name: "form", candidate, isbn })
+            text={query}
+            onTextChange={setQuery}
+            onPick={(candidate, prefill) =>
+              setStep({
+                name: "form",
+                candidate,
+                isbn: prefill?.isbn,
+                title: prefill?.title,
+              })
             }
           />
         </motion.div>
@@ -125,10 +139,18 @@ export function AddBookFlow({ shared = null }: { shared?: string | null }) {
           <BookForm
             candidate={step.candidate}
             isbn={step.isbn}
+            initialTitle={step.title}
             onBack={() => setStep({ name: "find" })}
-            onDone={(result) =>
-              setStep({ name: "added", result, candidate: step.candidate })
-            }
+            onDone={(result) => {
+              if (result.enrichEditionId) {
+                void enrichEditionBackgroundAction(result.enrichEditionId)
+                  .then((enriched) => {
+                    if (enriched.changed) router.refresh();
+                  })
+                  .catch(() => {});
+              }
+              setStep({ name: "added", result, candidate: step.candidate });
+            }}
           />
         </motion.div>
       )}
@@ -138,7 +160,7 @@ export function AddBookFlow({ shared = null }: { shared?: string | null }) {
             result={step.result}
             candidate={step.candidate}
             onAnother={() => {
-              setInitialText("");
+              setQuery("");
               setStep({ name: "find" });
             }}
           />
