@@ -2,28 +2,23 @@
 
 import { motion } from "motion/react";
 import { Pencil } from "lucide-react";
+import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
+import { libraryHref } from "@/features/library/query";
 import { MergeBookDialog } from "@/features/merge/components/merge-book-dialog";
 import { springs } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
 import { useLanguageName } from "../languages";
 import type { ReadState } from "../schemas";
+import { STATE_BADGES } from "../state-badges";
 import type { BookDetail, BookEdition } from "../server/queries";
 import { BookCover, coverColours } from "./book-cover";
 import { DeleteBookDialog } from "./delete-book-dialog";
 import { WorkSheet } from "./work-sheet";
-
-export const STATE_BADGES: Record<ReadState, string> = {
-  planned: "border-border bg-background/60 text-muted-foreground",
-  reading: "border-amber/40 bg-amber/15 text-amber",
-  resting: "border-teal/40 bg-teal/15 text-teal",
-  finished: "border-lime/40 bg-lime/15 text-lime",
-  dnf: "border-border bg-background/60 text-muted-foreground",
-};
 
 /** The top of a book page: its cover, who wrote it, and where it sits. */
 export function BookHero({
@@ -107,14 +102,18 @@ export function BookHero({
           style={{ "--enter-delay": "80ms" } as React.CSSProperties}
         >
           {book.seriesName && (
-            <p className="w-fit rounded-full bg-teal/15 px-3 py-1 text-xs font-medium text-teal">
+            <Link
+              href={libraryHref({ series: book.seriesName })}
+              title={t("viewSeries", { series: book.seriesName })}
+              className="inline-flex w-fit press items-center rounded-full bg-teal/15 px-3 py-1 text-xs font-medium text-teal transition-colors hover:bg-teal/25 focus-visible:ring-3 focus-visible:ring-ring/60 focus-visible:outline-none"
+            >
               {book.seriesPosition !== null
                 ? t("seriesWithPosition", {
                     series: book.seriesName,
                     position: book.seriesPosition,
                   })
                 : book.seriesName}
-            </p>
+            </Link>
           )}
           <div className="flex flex-col gap-1.5">
             <h1

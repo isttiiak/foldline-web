@@ -1,0 +1,96 @@
+import { describe, expect, test } from "vitest";
+
+import { isCandidateOnShelf, toShelfKeySets } from "./shelf-match";
+
+describe("isCandidateOnShelf", () => {
+  const shelf = toShelfKeySets({
+    isbns: ["9780140268867"],
+    keys: ["dune|frankherbert", "আদর্শহিন্দুহোটেল|বিভূতিভূষণবন্দ্যোপাধ্যায়"],
+  });
+
+  test("matches by ISBN-13 even when title or author differs", () => {
+    expect(
+      isCandidateOnShelf(
+        {
+          title: "Homer's Odyssey",
+          authors: ["Someone Else"],
+          isbn13: "9780140268867",
+          isbn10: null,
+        },
+        shelf,
+      ),
+    ).toBe(true);
+  });
+
+  test("normalises ISBN-10 to ISBN-13 for matching", () => {
+    expect(
+      isCandidateOnShelf(
+        {
+          title: "Another Edition",
+          authors: [],
+          isbn13: null,
+          isbn10: "0140268863",
+        },
+        shelf,
+      ),
+    ).toBe(true);
+  });
+
+  test("matches by titleKey + firstAuthor ignoring case, articles, accents and subtitles", () => {
+    const sets = toShelfKeySets({
+      isbns: [],
+      keys: ["cafe|herbert", "odyssey|homer"],
+    });
+    expect(
+      isCandidateOnShelf(
+        {
+          title: "The Café: A Novel",
+          authors: ["Herbert", "Co-Author"],
+          isbn13: null,
+          isbn10: null,
+        },
+        sets,
+      ),
+    ).toBe(true);
+    expect(
+      isCandidateOnShelf(
+        {
+          title: "Odyssey (Penguin Classics)",
+          authors: ["Homer"],
+          isbn13: null,
+          isbn10: null,
+        },
+        sets,
+      ),
+    ).toBe(true);
+  });
+
+  test("does not match when the first author differs or nothing is on the shelf", () => {
+    const sets = toShelfKeySets({
+      isbns: ["9780140268867"],
+      keys: ["dune|frankherbert"],
+    });
+    expect(
+      isCandidateOnShelf(
+        {
+          title: "Dune",
+          authors: ["Brian Herbert"],
+          isbn13: null,
+          isbn10: null,
+        },
+        sets,
+      ),
+    ).toBe(false);
+    expect(
+      isCandidateOnShelf(
+        {
+          title: "A Wizard of Earthsea",
+          authors: ["Ursula K. Le Guin"],
+          isbn13: "9780547773742",
+          isbn10: null,
+        },
+        sets,
+      ),
+    ).toBe(false);
+  });
+});

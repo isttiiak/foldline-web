@@ -10,7 +10,7 @@ const SAVE = { timeout: 45_000 };
 
 async function addByHand(
   page: Page,
-  book: { title: string; author: string; state: string },
+  book: { title: string; author: string; state: string; pages?: string },
 ) {
   await page.goto("/app/add");
   await page.getByRole("button", { name: "Add it by hand" }).click();
@@ -18,6 +18,9 @@ async function addByHand(
   const authors = page.getByLabel("Authors", { exact: true });
   await authors.fill(book.author);
   await authors.press("Enter");
+  if (book.pages) {
+    await page.getByLabel("Pages", { exact: true }).fill(book.pages);
+  }
   await page
     .locator("label", { hasText: new RegExp(`^${book.state}$`) })
     .first()
@@ -79,7 +82,7 @@ test("search, filter and sort the library, all kept in the URL", async ({
   await search.fill("orchard");
   await expect(page).toHaveURL(/q=orchard/);
   await expect(titles).toHaveText(["Apple Orchard"]);
-  await search.fill("cleo");
+  await search.fill("reed");
   await expect(titles).toHaveText(["Mango Season"]);
   await search.fill("nothing like this");
   await expect(
@@ -92,4 +95,105 @@ test("search, filter and sort the library, all kept in the URL", async ({
   // A link to a view opens that view.
   await page.goto("/app?state=planned&sort=bogus");
   await expect(titles).toHaveText(["Apple Orchard"]);
+});
+
+test("quick log progress on shelf, Grid/List toggle persistence, and clickable series filter", async ({
+  page,
+}) => {
+  await signInAsNewUser(page);
+  await addByHand(page, {
+    title: "The Farthest Shore",
+    author: "Ursula K. Le Guin",
+    state: "Want to read",
+  });
+  await addByHand(page, {
+    title: "A Wizard of Earthsea",
+    author: "Ursula K. Le Guin",
+    state: "Reading",
+    pages: "200",
+  });
+  await addByHand(page, {
+    title: "The Tombs of Atuan",
+    author: "Ursula K. Le Guin",
+    state: "Finished",
+  });
+
+  // Set series name and positions in out-of-order sequence to verify series_position sorting.
+  const positions: Record<string, string> = {
+    "The Farthest Shore": "3",
+    "A Wizard of Earthsea": "1",
+    "The Tombs of Atuan": "2",
+  };
+  for (const [title, position] of Object.entries(positions)) {
+    await page.goto("/app");
+    await page
+      .getByRole("list", { name: "Your books" })
+      .getByRole("link")
+      .filter({ hasText: title })
+      .click();
+    await expect(
+      page.getByRole("heading", { level: 1, name: title }),
+    ).toBeVisible(SAVE);
+    await page.getByRole("button", { name: "Edit details" }).click();
+    const sheet = page.getByRole("dialog");
+    await sheet.getByLabel("Series", { exact: true }).fill("Earthsea");
+    await sheet.getByLabel("Number", { exact: true }).fill(position);
+    await sheet.getByRole("button", { name: "Save details" }).click();
+    await expect(sheet).toBeHidden(SAVE);
+  }
+
+  // Clickable series link on /app/books/[id] filters /app by ?series=Earthsea sorted by position.
+  await page.getByRole("link", { name: "Earthsea · 2" }).click();
+  await expect(page).toHaveURL(/\/app\?series=Earthsea/);
+  await expect(page.getByText("Series: Earthsea")).toBeVisible();
+  const shelf = page.getByRole("list", { name: "Your books" });
+  const titles = shelf.locator("li span.font-medium.leading-snug");
+  await expect(titles).toHaveText([
+    "A Wizard of Earthsea",
+    "The Tombs of Atuan",
+    "The Farthest Shore",
+  ]);
+
+  // Clear the series filter pill.
+  await page
+    .getByRole("button", { name: "Clear series filter Earthsea" })
+    .click();
+  await expect(page).toHaveURL(/\/app$/);
+
+  // Quick + Log progress right from the Reading card on /app.
+  await page
+    .getByRole("button", { name: "Log progress for A Wizard of Earthsea" })
+    .click();
+  const dialog = page.getByRole("dialog");
+  await expect(
+    dialog.getByText("Logging progress for A Wizard of Earthsea"),
+  ).toBeVisible();
+  await dialog.getByLabel("Page", { exact: true }).fill("80");
+  await dialog.getByRole("button", { name: "Log it" }).click();
+  await expect(
+    dialog.getByText("Logged. You are 40% of the way through."),
+  ).toBeVisible(SAVE);
+  await dialog.getByRole("button", { name: "Close" }).click();
+  await expect(dialog).toBeHidden();
+
+  // Grid / Compact List view toggle persists across reloads.
+  await page.getByRole("button", { name: "Compact list" }).click();
+  await expect(
+    page.getByRole("button", { name: "Compact list" }),
+  ).toHaveAttribute("aria-pressed", "true");
+  await expect(shelf.getByText("40%")).toBeVisible(SAVE);
+
+  await page.reload();
+  await expect(
+    page.getByRole("button", { name: "Compact list" }),
+  ).toHaveAttribute("aria-pressed", "true");
+  await expect(
+    page.getByRole("list", { name: "Your books" }).getByText("40%"),
+  ).toBeVisible();
+
+  await page.getByRole("button", { name: "Grid view" }).click();
+  await expect(page.getByRole("button", { name: "Grid view" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
 });

@@ -4,7 +4,7 @@ import { after } from "next/server";
 import { getTranslations } from "next-intl/server";
 
 import { refreshLibrary, signedInClient } from "@/features/books/server/guard";
-import { bookKey } from "@/features/merge/duplicates";
+import { getShelfKeys } from "@/features/books/server/queries";
 import { enrichEdition } from "@/features/metadata/server/enrich";
 import { RATE_LIMITS } from "@/features/rate-limit/policies";
 import { importPayloadSchema } from "@/features/undo/schemas";
@@ -27,34 +27,7 @@ export type ImportKeys = { isbns: string[]; keys: string[] };
 export async function getImportKeysAction(): Promise<ImportKeys> {
   const session = await signedInClient(RATE_LIMITS.importBooks);
   if (!session) return { isbns: [], keys: [] };
-  const isbns: string[] = [];
-  const keys: string[] = [];
-  for (let from = 0; ; from += 1000) {
-    const { data, error } = await session.supabase
-      .from("works")
-      .select(
-        `id, title,
-         work_authors(position, role, authors(name)),
-         editions!editions_work_id_user_id_fkey(isbn_13)`,
-      )
-      .order("id")
-      .range(from, from + 999);
-    if (error) {
-      console.error(`[import] keys read failed: ${error.message}`);
-      break;
-    }
-    for (const work of data) {
-      const first = [...work.work_authors]
-        .filter((credit) => credit.role === "author")
-        .sort((a, b) => a.position - b.position)[0]?.authors?.name;
-      keys.push(bookKey(work.title, first));
-      for (const edition of work.editions) {
-        if (edition.isbn_13) isbns.push(edition.isbn_13);
-      }
-    }
-    if (data.length < 1000) break;
-  }
-  return { isbns, keys };
+  return getShelfKeys(session.supabase);
 }
 
 export type ImportBatchResult = ActionResult<{

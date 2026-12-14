@@ -92,4 +92,40 @@ describe("LibraryToolbar organising filters", () => {
       screen.getByRole("button", { name: "Save as a smart shelf" }),
     ).toBeInTheDocument();
   });
+
+  test("renders series select when series exist and clears active series badge", () => {
+    const { rerender } = render(
+      <NextIntlClientProvider locale="en" messages={messages}>
+        <LibraryToolbar
+          params={base}
+          counts={counts}
+          seriesNames={["Earthsea", "Himu"]}
+        />
+      </NextIntlClientProvider>,
+    );
+    const select = screen.getByLabelText("Series");
+    fireEvent.change(select, { target: { value: "Earthsea" } });
+    expect(replace).toHaveBeenCalledWith("/app?series=Earthsea", {
+      scroll: false,
+    });
+
+    rerender(
+      <NextIntlClientProvider locale="en" messages={messages}>
+        <LibraryToolbar
+          params={{ ...base, series: "Earthsea" }}
+          counts={counts}
+          seriesNames={["Earthsea", "Himu"]}
+        />
+      </NextIntlClientProvider>,
+    );
+    expect(screen.getByText("Series: Earthsea")).toBeInTheDocument();
+    expect(
+      screen.getByRole("option", { name: "Series order" }),
+    ).toBeInTheDocument();
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Clear series filter Earthsea" }),
+    );
+    expect(replace).toHaveBeenCalledWith("/app", { scroll: false });
+  });
 });

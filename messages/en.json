@@ -183,7 +183,8 @@
         "title": "Title, A to Z",
         "author": "Author, A to Z",
         "finished": "Recently finished",
-        "rating": "Highest rated"
+        "rating": "Highest rated",
+        "series": "Series order"
       },
       "reset": "Show everything",
       "tag": "Tag",
@@ -191,7 +192,11 @@
       "shelf": "Shelf",
       "allShelves": "All shelves",
       "status": "Your status",
-      "allStatuses": "All your statuses"
+      "allStatuses": "All your statuses",
+      "series": "Series",
+      "allSeries": "All series",
+      "seriesBadge": "Series: {series}",
+      "clearSeries": "Clear series filter {series}"
     },
     "count": "{count, plural, one {# book} other {# books}}",
     "noMatchesTitle": "Nothing matches that",
@@ -201,7 +206,19 @@
   },
   "Shelf": {
     "label": "Your books",
-    "progress": "Progress"
+    "progress": "Progress",
+    "viewLabel": "Shelf layout",
+    "views": {
+      "grid": "Grid",
+      "list": "List",
+      "gridLabel": "Grid view",
+      "listLabel": "Compact list"
+    },
+    "logProgress": "Log progress",
+    "logProgressFor": "Log progress for {title}",
+    "loggingFor": "Logging progress for {title}",
+    "seriesWithPosition": "{series} · {position}",
+    "finishError": "That read could not be updated. Open the book to finish it."
   },
   "AddBook": {
     "metaTitle": "Add a book",
@@ -219,6 +236,12 @@
       "unsupportedUrl": "We could not find an ISBN in that link. Paste the ISBN instead, or add it by hand.",
       "byHandHint": "Can't find it? Many books, especially local editions, are not in the online catalogues.",
       "byHand": "Add it by hand",
+      "pages": "{count, plural, one {# page} other {# pages}}",
+      "onShelf": "On your shelf",
+      "quickAdd": "Quick add",
+      "quickAddLabel": "Quick add {title}",
+      "quickAdding": "Adding...",
+      "quickAddError": "Could not quick add that book. Open it to review and save.",
       "errors": {
         "not_found": "No book with that ISBN in the catalogues. You can add it by hand.",
         "busy": "The book catalogues are slow right now. Try again in a moment, or add it by hand.",
@@ -305,6 +328,7 @@
       "title": "\"{title}\" is on your shelf",
       "body": "Lovely. It's waiting for you whenever you are ready.",
       "coverNotSaved": "The book is saved, but its cover photo was not. You can add it again later.",
+      "openBook": "Open book",
       "seeShelf": "See your shelf",
       "another": "Add another"
     },
@@ -322,6 +346,7 @@
       "pages": "{count, plural, one {# page} other {# pages}}",
       "duration": "{hours} h {minutes} min",
       "seriesWithPosition": "{series} · {position}",
+      "viewSeries": "Filter library by {series}",
       "by": "by {authors}",
       "translatedBy": "Translated by {name}",
       "edit": "Edit details"

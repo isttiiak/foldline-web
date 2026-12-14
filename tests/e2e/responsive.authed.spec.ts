@@ -83,6 +83,7 @@ test("every app page fits an iPhone SE screen", async ({ page }) => {
   await authors.fill("Ursula K. Le Guin");
   await authors.press("Enter");
   await page.getByLabel("Pages", { exact: true }).fill("336");
+  await page.locator("label", { hasText: /^Reading$/ }).click();
   await page.getByRole("button", { name: "Add to my shelf" }).click();
   await expect(
     page.getByRole("heading", { name: `"${title}" is on your shelf` }),
@@ -91,6 +92,17 @@ test("every app page fits an iPhone SE screen", async ({ page }) => {
 
   await page.goto("/app");
   await fits(page, "library");
+  await page.getByRole("button", { name: `Log progress for ${title}` }).click();
+  await fits(page, "library-quick-log");
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "Compact list" }).click();
+  await fits(page, "library-compact-list");
+  await page.getByRole("button", { name: "Grid view" }).click();
+  await page.goto(
+    "/app?series=" + encodeURIComponent("A long series name for narrow screen"),
+  );
+  await fits(page, "library-series-filter");
+  await page.goto("/app");
   await page.getByRole("button", { name: "Select books" }).click();
   await page.getByRole("button", { name: title }).click();
   await fits(page, "library-selecting");

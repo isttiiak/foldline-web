@@ -230,6 +230,13 @@ added, or via "It's a translation"), edition/printing, and Bengali digits in pag
 `editions.edition_statement`; the work and edition sheets edit them, the hero shows the romanised title,
 merge fills them, and the CSV/Markdown exports include them. Applied to dev and prod by the owner (2026-10-17).
 
+Done on 2026-12-15: Track B UX polish batch (no migration): quick Log progress trigger/dialog on Reading
+cards on `/app` (reusing `LogProgress` and `FinishMoment`), richer `/app/add` search cards (language, page
+count, publisher) with calm "On your shelf" badges and one-tap Quick add, an "Open book" link on the Added
+confirmation screen, a persisted Grid / Compact List layout toggle on `/app`, `?series=<name>` library
+filtering sorted by `series_position` with a clickable series link on `/app/books/[id]`, and smart default
+edition format from `profiles.preferred_formats[0]` on `/app/add`.
+
 Next: queue item 3, Bengali books part 2 (Bengali-aware search). Also search `title_romanized` there.
 
 Next: the first unchecked item in "Priority queue" at the top of this file. After 1.0, a breaking change
