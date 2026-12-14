@@ -1,8 +1,11 @@
 import "server-only";
 
+import { chunkItems } from "@/lib/supabase/paginate";
 import { uniqueNames } from "@/lib/text";
 
 import type { Supabase } from "./guard";
+
+const IN_CHUNK_SIZE = 100;
 
 /** The reader's author rows for these names: existing ones reused, the rest created. */
 export async function authorIds(
@@ -98,19 +101,24 @@ export async function pruneAuthors(
 ): Promise<void> {
   const ids = [...new Set(candidates)];
   if (ids.length === 0) return;
-  const { data, error } = await supabase
-    .from("work_authors")
-    .select("author_id")
-    .in("author_id", ids);
-  if (error) return;
-  const stillCredited = new Set(data.map((credit) => credit.author_id));
+  const stillCredited = new Set<string>();
+  for (const batch of chunkItems(ids, IN_CHUNK_SIZE)) {
+    const { data, error } = await supabase
+      .from("work_authors")
+      .select("author_id")
+      .in("author_id", batch);
+    if (error) return;
+    for (const credit of data) stillCredited.add(credit.author_id);
+  }
   const unused = ids.filter((id) => !stillCredited.has(id));
   if (unused.length === 0) return;
-  const { error: deleteError } = await supabase
-    .from("authors")
-    .delete()
-    .in("id", unused);
-  if (deleteError) {
-    console.error(`[books] author tidy-up failed: ${deleteError.message}`);
+  for (const batch of chunkItems(unused, IN_CHUNK_SIZE)) {
+    const { error: deleteError } = await supabase
+      .from("authors")
+      .delete()
+      .in("id", batch);
+    if (deleteError) {
+      console.error(`[books] author tidy-up failed: ${deleteError.message}`);
+    }
   }
 }

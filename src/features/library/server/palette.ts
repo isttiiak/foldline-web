@@ -4,8 +4,7 @@ import { signedInClient } from "@/features/books/server/guard";
 import { RATE_LIMITS } from "@/features/rate-limit/policies";
 import { newestReadFirst } from "@/features/reads/order";
 import type { PaletteBook } from "@/features/palette/match";
-
-const LIMIT = 1000;
+import { fetchAllPages } from "@/lib/supabase/paginate";
 
 /**
  * The reader's books in a light shape for the command palette. Matching runs in
@@ -14,22 +13,25 @@ const LIMIT = 1000;
 export async function getPaletteBooks(): Promise<PaletteBook[]> {
   const session = await signedInClient(RATE_LIMITS.paletteBooks);
   if (!session) return [];
-  const { data, error } = await session.supabase
-    .from("works")
-    .select(
-      `id, title,
-       work_authors(position, role, authors(name)),
-       editions!editions_work_id_user_id_fkey(id, format, page_count, duration_minutes, created_at),
-       reads(id, state, edition_id, created_at, started_on, finished_on, stopped_on,
-             progress_events(unit, value, fraction, occurred_at))`,
-    )
-    .order("created_at", { ascending: false })
-    .order("occurred_at", {
-      referencedTable: "reads.progress_events",
-      ascending: false,
-    })
-    .limit(1, { referencedTable: "reads.progress_events" })
-    .limit(LIMIT);
+  const { data, error } = await fetchAllPages((from, to) =>
+    session.supabase
+      .from("works")
+      .select(
+        `id, title,
+         work_authors(position, role, authors(name)),
+         editions!editions_work_id_user_id_fkey(id, format, page_count, duration_minutes, created_at),
+         reads(id, state, edition_id, created_at, started_on, finished_on, stopped_on,
+               progress_events(unit, value, fraction, occurred_at))`,
+      )
+      .order("created_at", { ascending: false })
+      .order("id", { ascending: false })
+      .order("occurred_at", {
+        referencedTable: "reads.progress_events",
+        ascending: false,
+      })
+      .limit(1, { referencedTable: "reads.progress_events" })
+      .range(from, to),
+  );
   if (error) {
     console.error(`[palette] read failed: ${error.message}`);
     return [];

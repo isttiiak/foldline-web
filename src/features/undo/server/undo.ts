@@ -4,6 +4,7 @@ import { pruneAuthors } from "@/features/books/server/authors";
 import { removeCoverFiles } from "@/features/books/server/covers";
 import type { Supabase } from "@/features/books/server/guard";
 import type { Database, Json } from "@/lib/supabase/database.types";
+import { chunkItems } from "@/lib/supabase/paginate";
 
 import {
   type BulkPayload,
@@ -84,7 +85,22 @@ async function steps(
   return true;
 }
 
+const IN_CHUNK_SIZE = 100;
+const OR_CHUNK_SIZE = 25;
+
 const none = () => Promise.resolve({ error: null });
+
+async function forEachChunk<T>(
+  items: readonly T[],
+  size: number,
+  run: (batch: T[]) => PromiseLike<{ error: { message: string } | null }>,
+): Promise<{ error: { message: string } | null }> {
+  for (const batch of chunkItems(items, size)) {
+    const res = await run(batch);
+    if (res.error) return res;
+  }
+  return { error: null };
+}
 
 async function undoBulk(supabase: Supabase, p: BulkPayload): Promise<boolean> {
   for (const read of p.reads) {
@@ -104,20 +120,20 @@ async function undoBulk(supabase: Supabase, p: BulkPayload): Promise<boolean> {
 
   return steps(
     () =>
-      p.createdReads.length
-        ? supabase.from("reads").delete().in("id", p.createdReads)
-        : none(),
+      forEachChunk(p.createdReads, IN_CHUNK_SIZE, (ids) =>
+        supabase.from("reads").delete().in("id", ids),
+      ),
     () =>
-      p.addedTags.length
-        ? supabase
-            .from("work_tags")
-            .delete()
-            .or(pairs(p.addedTags, "tag_id").join(","))
-        : none(),
+      forEachChunk(p.addedTags, OR_CHUNK_SIZE, (batch) =>
+        supabase
+          .from("work_tags")
+          .delete()
+          .or(pairs(batch, "tag_id").join(",")),
+      ),
     () =>
-      p.createdTags.length
-        ? supabase.from("tags").delete().in("id", p.createdTags)
-        : none(),
+      forEachChunk(p.createdTags, IN_CHUNK_SIZE, (ids) =>
+        supabase.from("tags").delete().in("id", ids),
+      ),
     () =>
       p.removedTags.length
         ? supabase
@@ -125,12 +141,12 @@ async function undoBulk(supabase: Supabase, p: BulkPayload): Promise<boolean> {
             .upsert(p.removedTags, { ignoreDuplicates: true })
         : none(),
     () =>
-      p.addedShelfItems.length
-        ? supabase
-            .from("shelf_items")
-            .delete()
-            .or(pairs(p.addedShelfItems, "shelf_id").join(","))
-        : none(),
+      forEachChunk(p.addedShelfItems, OR_CHUNK_SIZE, (batch) =>
+        supabase
+          .from("shelf_items")
+          .delete()
+          .or(pairs(batch, "shelf_id").join(",")),
+      ),
     () =>
       p.removedShelfItems.length
         ? supabase
@@ -162,23 +178,17 @@ async function undoMergeWorks(
         : none(),
     // Moving an edition back carries its reads and copies with it (on update cascade).
     () =>
-      p.editionIds.length
-        ? supabase
-            .from("editions")
-            .update({ work_id: dropId })
-            .in("id", p.editionIds)
-        : none(),
+      forEachChunk(p.editionIds, IN_CHUNK_SIZE, (ids) =>
+        supabase.from("editions").update({ work_id: dropId }).in("id", ids),
+      ),
     () =>
-      p.readIds.length
-        ? supabase.from("reads").update({ work_id: dropId }).in("id", p.readIds)
-        : none(),
+      forEachChunk(p.readIds, IN_CHUNK_SIZE, (ids) =>
+        supabase.from("reads").update({ work_id: dropId }).in("id", ids),
+      ),
     () =>
-      p.copyIds.length
-        ? supabase
-            .from("copies")
-            .update({ work_id: dropId })
-            .in("id", p.copyIds)
-        : none(),
+      forEachChunk(p.copyIds, IN_CHUNK_SIZE, (ids) =>
+        supabase.from("copies").update({ work_id: dropId }).in("id", ids),
+      ),
     () =>
       p.tags.length
         ? supabase.from("work_tags").upsert(
@@ -194,21 +204,21 @@ async function undoMergeWorks(
           )
         : none(),
     () =>
-      p.addedTags.length
-        ? supabase
-            .from("work_tags")
-            .delete()
-            .eq("work_id", p.keepId)
-            .in("tag_id", p.addedTags)
-        : none(),
+      forEachChunk(p.addedTags, IN_CHUNK_SIZE, (ids) =>
+        supabase
+          .from("work_tags")
+          .delete()
+          .eq("work_id", p.keepId)
+          .in("tag_id", ids),
+      ),
     () =>
-      p.addedShelves.length
-        ? supabase
-            .from("shelf_items")
-            .delete()
-            .eq("work_id", p.keepId)
-            .in("shelf_id", p.addedShelves)
-        : none(),
+      forEachChunk(p.addedShelves, IN_CHUNK_SIZE, (ids) =>
+        supabase
+          .from("shelf_items")
+          .delete()
+          .eq("work_id", p.keepId)
+          .in("shelf_id", ids),
+      ),
     ...p.addedCredits.map(
       (c) => () =>
         supabase
@@ -249,19 +259,13 @@ async function undoMergeEditions(
           ignoreDuplicates: true,
         }),
     () =>
-      p.readIds.length
-        ? supabase
-            .from("reads")
-            .update({ edition_id: dropId })
-            .in("id", p.readIds)
-        : none(),
+      forEachChunk(p.readIds, IN_CHUNK_SIZE, (ids) =>
+        supabase.from("reads").update({ edition_id: dropId }).in("id", ids),
+      ),
     () =>
-      p.copyIds.length
-        ? supabase
-            .from("copies")
-            .update({ edition_id: dropId })
-            .in("id", p.copyIds)
-        : none(),
+      forEachChunk(p.copyIds, IN_CHUNK_SIZE, (ids) =>
+        supabase.from("copies").update({ edition_id: dropId }).in("id", ids),
+      ),
   );
 }
 
@@ -269,34 +273,36 @@ async function undoImport(
   supabase: Supabase,
   p: ImportPayload,
 ): Promise<boolean> {
-  for (let i = 0; i < p.workIds.length; i += 200) {
-    const ok = await steps(() =>
-      supabase
-        .from("works")
-        .delete()
-        .in("id", p.workIds.slice(i, i + 200)),
-    );
-    if (!ok) return false;
-  }
+  const deleted = await steps(() =>
+    forEachChunk(p.workIds, IN_CHUNK_SIZE, (ids) =>
+      supabase.from("works").delete().in("id", ids),
+    ),
+  );
+  if (!deleted) return false;
+
   await pruneAuthors(supabase, p.authorIds);
   if (p.tagIds.length > 0) {
     // Tags the import created and nothing else uses any more.
-    const { data } = await supabase
-      .from("work_tags")
-      .select("tag_id")
-      .in("tag_id", p.tagIds);
-    const used = new Set((data ?? []).map((row) => row.tag_id));
-    const unused = p.tagIds.filter((id) => !used.has(id));
-    if (unused.length > 0) {
-      await supabase.from("tags").delete().in("id", unused);
+    const used = new Set<string>();
+    for (const batch of chunkItems(p.tagIds, IN_CHUNK_SIZE)) {
+      const { data } = await supabase
+        .from("work_tags")
+        .select("tag_id")
+        .in("tag_id", batch);
+      for (const row of data ?? []) used.add(row.tag_id);
     }
+    const unused = p.tagIds.filter((id) => !used.has(id));
+    await forEachChunk(unused, IN_CHUNK_SIZE, (ids) =>
+      supabase.from("tags").delete().in("id", ids),
+    );
   }
   return true;
 }
 
 /**
  * Put a change back as it was and forget the snapshot. False when the snapshot
- * is gone, expired or could not be replayed.
+ * is gone, expired or could not be replayed. Keeps the snapshot on replay
+ * failure so the reader can retry.
  */
 export async function replayUndo(
   supabase: Supabase,
@@ -314,22 +320,35 @@ export async function replayUndo(
   const parsed = schema?.safeParse(entry.payload);
   if (!parsed?.success) return false;
 
-  // Claim the snapshot first, so a double click cannot replay it twice.
-  const { data: claimed } = await supabase
-    .from("undo_entries")
-    .delete()
-    .eq("id", entry.id)
-    .select("id");
-  if (!claimed?.length) return false;
-
+  let replayed = false;
   switch (kind) {
     case "bulk":
-      return undoBulk(supabase, parsed.data as BulkPayload);
+      replayed = await undoBulk(supabase, parsed.data as BulkPayload);
+      break;
     case "merge-works":
-      return undoMergeWorks(supabase, parsed.data as MergeWorksPayload);
+      replayed = await undoMergeWorks(
+        supabase,
+        parsed.data as MergeWorksPayload,
+      );
+      break;
     case "merge-editions":
-      return undoMergeEditions(supabase, parsed.data as MergeEditionsPayload);
+      replayed = await undoMergeEditions(
+        supabase,
+        parsed.data as MergeEditionsPayload,
+      );
+      break;
     case "import":
-      return undoImport(supabase, parsed.data as ImportPayload);
+      replayed = await undoImport(supabase, parsed.data as ImportPayload);
+      break;
   }
+  if (!replayed) return false;
+
+  const { error: deleteError } = await supabase
+    .from("undo_entries")
+    .delete()
+    .eq("id", entry.id);
+  if (deleteError) {
+    console.error(`[undo] snapshot cleanup failed: ${deleteError.message}`);
+  }
+  return true;
 }

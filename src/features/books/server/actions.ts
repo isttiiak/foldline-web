@@ -2,11 +2,9 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { after } from "next/server";
 
 import { LOGIN_PATH } from "@/features/auth/paths";
 import { mergeProviderIds } from "@/features/metadata/merge";
-import { enrichEdition } from "@/features/metadata/server/enrich";
 import {
   RATE_LIMITS,
   rateLimit,
@@ -185,22 +183,12 @@ export async function addBookAction(
     ? (await uploadCover(supabase, user.id, result.editionId, cover)) !== null
     : true;
 
-  if (values.isbn) {
-    const editionId = result.editionId;
-    // Fill gaps from the providers after replying; locked fields stay as typed.
-    after(async () => {
-      const enriched = await enrichEdition(editionId);
-      if (!enriched.ok && enriched.reason === "error") {
-        console.error("[books] background enrichment failed");
-      }
-    });
-  }
-
   revalidatePath("/app", "layout");
   return {
     status: "added",
     workId: result.workId,
     title: values.title,
     coverSaved,
+    ...(values.isbn ? { enrichEditionId: result.editionId } : {}),
   };
 }

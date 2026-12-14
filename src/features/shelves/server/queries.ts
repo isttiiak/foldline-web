@@ -1,5 +1,6 @@
 import "server-only";
 
+import { fetchAllPages } from "@/lib/supabase/paginate";
 import { createClient } from "@/lib/supabase/server";
 
 import {
@@ -24,8 +25,6 @@ export type Shelf = {
   description: string | null;
 } & ({ kind: "manual"; count: number } | { kind: "smart"; query: SmartQuery });
 
-const FETCH_LIMIT = 5000;
-
 const toneOf = (tone: string | null): TagTone | null =>
   (TAG_TONES as readonly string[]).includes(tone ?? "")
     ? (tone as TagTone)
@@ -46,14 +45,22 @@ export async function getBookLinks(supabase: Supabase): Promise<{
   shelvesByWork: Map<string, string[]>;
 }> {
   const [tags, items] = await Promise.all([
-    supabase
-      .from("work_tags")
-      .select("work_id, tag_id")
-      .limit(FETCH_LIMIT * 4),
-    supabase
-      .from("shelf_items")
-      .select("work_id, shelf_id")
-      .limit(FETCH_LIMIT * 4),
+    fetchAllPages((from, to) =>
+      supabase
+        .from("work_tags")
+        .select("work_id, tag_id")
+        .order("work_id")
+        .order("tag_id")
+        .range(from, to),
+    ),
+    fetchAllPages((from, to) =>
+      supabase
+        .from("shelf_items")
+        .select("work_id, shelf_id")
+        .order("shelf_id")
+        .order("work_id")
+        .range(from, to),
+    ),
   ]);
   if (tags.error || items.error) {
     console.error(
@@ -61,14 +68,14 @@ export async function getBookLinks(supabase: Supabase): Promise<{
     );
   }
   const tagsByWork = new Map<string, string[]>();
-  for (const row of tags.data ?? []) {
+  for (const row of tags.data) {
     tagsByWork.set(row.work_id, [
       ...(tagsByWork.get(row.work_id) ?? []),
       row.tag_id,
     ]);
   }
   const shelvesByWork = new Map<string, string[]>();
-  for (const row of items.data ?? []) {
+  for (const row of items.data) {
     shelvesByWork.set(row.work_id, [
       ...(shelvesByWork.get(row.work_id) ?? []),
       row.shelf_id,
@@ -81,17 +88,23 @@ export async function getBookLinks(supabase: Supabase): Promise<{
 export async function getTags(supabase?: Supabase): Promise<Tag[]> {
   const client = supabase ?? (await createClient());
   const [tags, links] = await Promise.all([
-    client.from("tags").select("id, name, tone").limit(FETCH_LIMIT),
-    client
-      .from("work_tags")
-      .select("tag_id")
-      .limit(FETCH_LIMIT * 4),
+    fetchAllPages((from, to) =>
+      client.from("tags").select("id, name, tone").order("id").range(from, to),
+    ),
+    fetchAllPages((from, to) =>
+      client
+        .from("work_tags")
+        .select("tag_id")
+        .order("work_id")
+        .order("tag_id")
+        .range(from, to),
+    ),
   ]);
   if (tags.error) {
     console.error(`[shelves] tags read failed: ${tags.error.message}`);
     return [];
   }
-  const counts = countBy(links.data ?? [], (row) => row.tag_id);
+  const counts = countBy(links.data, (row) => row.tag_id);
   return tags.data
     .map((tag) => ({
       id: tag.id,
@@ -106,22 +119,29 @@ export async function getTags(supabase?: Supabase): Promise<Tag[]> {
 export async function getShelves(supabase?: Supabase): Promise<Shelf[]> {
   const client = supabase ?? (await createClient());
   const [shelves, items] = await Promise.all([
-    client
-      .from("shelves")
-      .select("id, name, description, kind, query, position, created_at")
-      .order("position")
-      .order("created_at")
-      .limit(FETCH_LIMIT),
-    client
-      .from("shelf_items")
-      .select("shelf_id")
-      .limit(FETCH_LIMIT * 4),
+    fetchAllPages((from, to) =>
+      client
+        .from("shelves")
+        .select("id, name, description, kind, query, position, created_at")
+        .order("position")
+        .order("created_at")
+        .order("id")
+        .range(from, to),
+    ),
+    fetchAllPages((from, to) =>
+      client
+        .from("shelf_items")
+        .select("shelf_id")
+        .order("shelf_id")
+        .order("work_id")
+        .range(from, to),
+    ),
   ]);
   if (shelves.error) {
     console.error(`[shelves] shelves read failed: ${shelves.error.message}`);
     return [];
   }
-  const counts = countBy(items.data ?? [], (row) => row.shelf_id);
+  const counts = countBy(items.data, (row) => row.shelf_id);
   return shelves.data.flatMap((shelf): Shelf[] => {
     const base = {
       id: shelf.id,

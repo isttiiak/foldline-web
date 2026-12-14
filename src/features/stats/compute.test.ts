@@ -195,4 +195,62 @@ describe("computeStats", () => {
     expect(authors[1]).toEqual({ key: "C", count: 2 });
     expect(authors.map((a) => a.key)).not.toContain("Z");
   });
+
+  it("includes rereads in finished totals, pages, listening and pace", () => {
+    const stats = computeStats(
+      [
+        row({
+          workId: "1",
+          authors: ["Tolkien"],
+          state: "reading",
+          finishedReads: [
+            {
+              startedOn: "2024-01-01",
+              finishedOn: "2024-01-11",
+              format: "paperback",
+              language: "en",
+              pageCount: 300,
+              durationMinutes: null,
+            },
+            {
+              startedOn: "2026-09-01",
+              finishedOn: "2026-09-06",
+              format: "audiobook",
+              language: "en",
+              pageCount: null,
+              durationMinutes: 600,
+            },
+          ],
+        }),
+        row({
+          workId: "2",
+          authors: ["Le Guin"],
+          state: "finished",
+          finishedReads: [
+            {
+              startedOn: "2026-08-01",
+              finishedOn: "2026-08-04",
+              format: "paperback",
+              language: "en",
+              pageCount: 200,
+              durationMinutes: null,
+            },
+          ],
+        }),
+      ],
+      TODAY,
+    );
+
+    expect(stats.shelf.total).toBe(2);
+    expect(stats.shelf.byState.reading).toBe(1);
+    expect(stats.shelf.byState.finished).toBe(1);
+    expect(stats.finished.total).toBe(3);
+    expect(stats.finished.byYear).toEqual([
+      { key: "2026", count: 2 },
+      { key: "2024", count: 1 },
+    ]);
+    expect(stats.pages).toEqual({ total: 500, books: 2 });
+    expect(stats.listening).toEqual({ minutes: 600, books: 1 });
+    expect(stats.pace).toEqual({ medianDays: 5, sample: 3 });
+  });
 });

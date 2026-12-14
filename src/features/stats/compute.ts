@@ -4,7 +4,17 @@ import {
   type ReadState,
 } from "@/features/books/schemas";
 
-/** One book as the stats see it: its current read and the edition it is read in. */
+/** One finished reading attempt of a book (including rereads). */
+export type FinishedRead = {
+  startedOn: string | null;
+  finishedOn: string | null;
+  format: EditionFormat | null;
+  language: string | null;
+  pageCount: number | null;
+  durationMinutes: number | null;
+};
+
+/** One book as the stats see it: its current read and all finished reads. */
 export type StatsRow = {
   workId: string;
   authors: string[];
@@ -19,6 +29,8 @@ export type StatsRow = {
   durationMinutes: number | null;
   /** The book's tag names. */
   tags?: string[];
+  /** Every finished read of this book (rereads count again). Falls back to current read when omitted. */
+  finishedReads?: FinishedRead[];
 };
 
 export type Counted<K> = { key: K; count: number };
@@ -96,7 +108,27 @@ export function computeStats(rows: StatsRow[], today: string): Stats {
   ) as Record<ReadState, number>;
   for (const row of rows) if (row.state) byState[row.state] += 1;
 
-  const finished = rows.filter((row) => row.state === "finished");
+  const finished = rows.flatMap((row) => {
+    const reads: FinishedRead[] =
+      row.finishedReads ??
+      (row.state === "finished"
+        ? [
+            {
+              startedOn: row.startedOn,
+              finishedOn: row.finishedOn,
+              format: row.format,
+              language: row.language,
+              pageCount: row.pageCount,
+              durationMinutes: row.durationMinutes,
+            },
+          ]
+        : []);
+    return reads.map((read) => ({
+      ...read,
+      authors: row.authors,
+      tags: row.tags ?? [],
+    }));
+  });
   const years = tally(
     finished.map((row) => row.finishedOn?.slice(0, 4) ?? null),
   );
