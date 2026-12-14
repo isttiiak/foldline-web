@@ -25,6 +25,8 @@ function row(overrides: Partial<LibraryRow> & { id: string }): LibraryRow {
     tagIds: [],
     shelfIds: [],
     statusId: null,
+    seriesName: null,
+    seriesPosition: null,
     ...overrides,
   };
 }
@@ -190,6 +192,59 @@ describe("applyLibraryView", () => {
     expect(byStatus.counts.reading).toBe(1);
   });
 
+  it("filters by series case-insensitively and sorts by seriesPosition (nulls last)", () => {
+    const books = [
+      row({
+        id: "extra",
+        title: "Tales from Earthsea",
+        seriesName: "Earthsea",
+        seriesPosition: null,
+        state: "planned",
+      }),
+      row({
+        id: "book-3",
+        title: "The Farthest Shore",
+        seriesName: "earthsea",
+        seriesPosition: 3,
+        state: "reading",
+      }),
+      row({
+        id: "book-1",
+        title: "A Wizard of Earthsea",
+        seriesName: "Earthsea",
+        seriesPosition: 1,
+        state: "finished",
+      }),
+      row({
+        id: "book-2",
+        title: "The Tombs of Atuan",
+        seriesName: "Earthsea",
+        seriesPosition: 2,
+        state: "finished",
+      }),
+      row({
+        id: "other",
+        title: "Piranesi",
+        seriesName: "Other",
+        seriesPosition: 1,
+        state: "finished",
+      }),
+    ];
+    const result = view(books, { series: "Earthsea" });
+    expect(ids(result.books)).toEqual(["book-1", "book-2", "book-3", "extra"]);
+    expect(result.counts).toMatchObject({
+      all: 4,
+      finished: 2,
+      reading: 1,
+      planned: 1,
+    });
+
+    // Explicit sort still works when filtering a series.
+    expect(
+      ids(view(books, { series: "Earthsea", sort: "title" }).books),
+    ).toEqual(["book-1", "extra", "book-3", "book-2"]);
+  });
+
   it("does not change the rows it is given", () => {
     const copy = [...rows];
     view(rows, { sort: "title" });
@@ -217,6 +272,16 @@ describe("likePattern", () => {
 });
 
 describe("parseLibraryParams (organising)", () => {
+  it("parses series and ignores blank or overlong values", () => {
+    expect(parseLibraryParams({ series: " Earthsea " }).series).toBe(
+      "Earthsea",
+    );
+    expect(parseLibraryParams({ series: "   " }).series).toBeUndefined();
+    expect(
+      parseLibraryParams({ series: "x".repeat(501) }).series,
+    ).toBeUndefined();
+  });
+
   it("keeps valid ids and drops anything else", () => {
     const id = "11111111-1111-4111-8111-111111111111";
     expect(
@@ -236,5 +301,6 @@ describe("libraryHref", () => {
     ).toBe(
       "/app?q=%E0%A6%AA%E0%A6%A5%E0%A7%87%E0%A6%B0&state=reading&sort=title&pages=2",
     );
+    expect(libraryHref({ series: "Earthsea" })).toBe("/app?series=Earthsea");
   });
 });

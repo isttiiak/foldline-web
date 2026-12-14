@@ -4,7 +4,9 @@ import { cache } from "react";
 
 import type { ProgressUnit } from "@/features/progress/fraction";
 import { PROGRESS_LIMITS } from "@/features/progress/schemas";
+import { bookKey } from "@/features/merge/duplicates";
 import { newestReadFirst } from "@/features/reads/order";
+import { fetchAllPages } from "@/lib/supabase/paginate";
 import { createClient } from "@/lib/supabase/server";
 
 import {
@@ -13,6 +15,7 @@ import {
 } from "@/features/covers/designs";
 
 import type { EditionFormat, ReadState } from "../schemas";
+import type { ShelfKeys } from "../shelf-match";
 import { signedCoverUrls } from "./covers";
 
 export type BookEdition = {
@@ -191,3 +194,38 @@ export const getBook = cache(async function getBook(
     })),
   };
 });
+
+/** ISBN-13s and title+first-author keys currently on the reader's shelf. */
+export async function getShelfKeys(
+  client?: Awaited<ReturnType<typeof createClient>>,
+): Promise<ShelfKeys> {
+  const supabase = client ?? (await createClient());
+  const { data, error } = await fetchAllPages((from, to) =>
+    supabase
+      .from("works")
+      .select(
+        `id, title,
+         work_authors(position, role, authors(name)),
+         editions!editions_work_id_user_id_fkey(isbn_13)`,
+      )
+      .order("id")
+      .range(from, to),
+  );
+  if (error) {
+    console.error(`[books] shelf keys read failed: ${error.message}`);
+    return { isbns: [], keys: [] };
+  }
+  const isbns: string[] = [];
+  const keys: string[] = [];
+  for (const work of data) {
+    const first = [...work.work_authors]
+      .filter((credit) => credit.role === "author")
+      .sort((a, b) => a.position - b.position)[0]?.authors?.name;
+    const key = bookKey(work.title, first);
+    if (key) keys.push(key);
+    for (const edition of work.editions) {
+      if (edition.isbn_13) isbns.push(edition.isbn_13);
+    }
+  }
+  return { isbns, keys };
+}

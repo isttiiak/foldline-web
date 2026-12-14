@@ -1,5 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
 
+import { signInAsNewUser } from "./auth-file";
+
 // These tests add books by hand, so they never wait on the online catalogues.
 // Saving runs several writes against the dev project; give it room on a busy
 // local dev server.
@@ -185,4 +187,121 @@ test("adding books needs a signed-in user", async ({ browser }) => {
   await page.goto("/app/add");
   await expect(page).toHaveURL(/\/login\?next=%2Fapp%2Fadd$/);
   await context.close();
+});
+
+test.describe("richer search cards, on-shelf badge, quick add, open book, and preferred default format", () => {
+  test.use({ storageState: { cookies: [], origins: [] } });
+
+  test("supports smart default format, On your shelf badge, Quick add, and Open book", async ({
+    page,
+  }) => {
+    await signInAsNewUser(page);
+
+    // 1. Set preferred format to Ebook in profile.
+    await page.goto("/app/profile");
+    const profileForm = page.getByRole("region", { name: "About you" });
+    await profileForm.getByText("Ebook", { exact: true }).click();
+    await profileForm.getByRole("button", { name: "Save changes" }).click();
+    await expect(profileForm.getByText("Saved. Lovely.")).toBeVisible(SAVE);
+
+    // 2. Add one existing book so search shows the calm On your shelf badge.
+    await openHandForm(page);
+    await expect(page.getByRole("radio", { name: "Ebook" })).toBeChecked();
+    await page
+      .getByLabel("Title", { exact: true })
+      .fill("A Wizard of Earthsea");
+    const authors = page.getByLabel("Authors", { exact: true });
+    await authors.fill("Ursula K. Le Guin");
+    await authors.press("Enter");
+    await page.getByLabel("ISBN", { exact: true }).fill("9780547773742");
+    await page.getByRole("button", { name: "Add to my shelf" }).click();
+    await expect(
+      page.getByRole("heading", {
+        name: '"A Wizard of Earthsea" is on your shelf',
+      }),
+    ).toBeVisible(SAVE);
+
+    // 3. Intercept metadata search to verify richer cards, On your shelf badge, Quick add, and Open book.
+    await page.route("**/api/metadata/search*", async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          ok: true,
+          result: [
+            {
+              provider: "openlibrary",
+              providerIds: { openlibrary: { work: "OL59863W" } },
+              title: "A Wizard of Earthsea",
+              subtitle: null,
+              authors: ["Ursula K. Le Guin"],
+              description: null,
+              publisher: "Parnassus Press",
+              publishedDate: "1968",
+              pageCount: 205,
+              language: "en",
+              isbn10: "0547773749",
+              isbn13: "9780547773742",
+              coverUrl: null,
+            },
+            {
+              provider: "googlebooks",
+              providerIds: { googlebooks: { volume: "piranesi-e2e" } },
+              title: "Piranesi",
+              subtitle: null,
+              authors: ["Susanna Clarke"],
+              description: null,
+              publisher: "Bloomsbury",
+              publishedDate: "2020",
+              pageCount: 245,
+              language: "en",
+              isbn10: null,
+              isbn13: "9781635575637",
+              coverUrl: null,
+            },
+          ],
+        }),
+      });
+    });
+
+    await page.goto("/app/add");
+    const findBox = page.getByLabel("Find your book", { exact: true });
+    await findBox.fill("earthsea");
+
+    await expect(page.getByText("Parnassus Press")).toBeVisible();
+    await expect(page.getByText("English · 205 pages")).toBeVisible();
+    await expect(page.getByText("Bloomsbury")).toBeVisible();
+    await expect(page.getByText("English · 245 pages")).toBeVisible();
+
+    await expect(page.getByText("On your shelf")).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Quick add A Wizard of Earthsea" }),
+    ).toHaveCount(0);
+
+    // Clicking the card still opens the full review form with the smart default format.
+    await page
+      .getByRole("button", { name: /A Wizard of Earthsea/ })
+      .first()
+      .click();
+    await expect(page.getByLabel("Title", { exact: true })).toHaveValue(
+      "A Wizard of Earthsea",
+    );
+    await expect(page.getByRole("radio", { name: "Ebook" })).toBeChecked();
+    await page.getByRole("button", { name: "Back to search" }).click();
+
+    // One-tap Quick add adds straight to Planned using the default Ebook format and offers Open book.
+    await page.getByRole("button", { name: "Quick add Piranesi" }).click();
+    await expect(
+      page.getByRole("heading", { name: '"Piranesi" is on your shelf' }),
+    ).toBeVisible(SAVE);
+    await page.getByRole("link", { name: "Open book" }).click();
+    await expect(page).toHaveURL(/\/app\/books\/[0-9a-f-]{36}$/, SAVE);
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Piranesi" }),
+    ).toBeVisible(SAVE);
+    await expect(
+      page.getByText("Ebook", { exact: true }).first(),
+    ).toBeVisible();
+    await expect(page.getByText("245 pages").first()).toBeVisible();
+  });
 });

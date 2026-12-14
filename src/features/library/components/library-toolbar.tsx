@@ -34,13 +34,15 @@ export function LibraryToolbar({
   tags = [],
   shelves = [],
   statuses = [],
+  seriesNames = [],
 }: {
   params: LibraryParams;
   counts: StateCounts;
-  /** The reader's tags, manual shelves and custom statuses, offered as filters. */
+  /** The reader's tags, manual shelves, custom statuses and series, offered as filters. */
   tags?: Named[];
   shelves?: Named[];
   statuses?: Named[];
+  seriesNames?: string[];
 }) {
   const t = useTranslations("Library.toolbar");
   const tStates = useTranslations("AddBook.states");
@@ -81,6 +83,12 @@ export function LibraryToolbar({
   const selectClass = cn(fieldClass, "h-10 w-auto appearance-auto py-0 pr-8");
   const stateLabel = (value: ReadState | "all") =>
     `${value === "all" ? t("all") : tStates(value)} ${counts[value]}`;
+  const activeSeries = params.series
+    ? (seriesNames.find(
+        (name) =>
+          name.toLocaleLowerCase() === params.series!.toLocaleLowerCase(),
+      ) ?? params.series)
+    : undefined;
 
   return (
     <search
@@ -166,6 +174,27 @@ export function LibraryToolbar({
             </select>
           ) : null,
         )}
+        {seriesNames.length > 0 && (
+          <select
+            aria-label={t("series")}
+            value={
+              activeSeries && seriesNames.includes(activeSeries)
+                ? activeSeries
+                : ""
+            }
+            onChange={(event) =>
+              go({ series: event.target.value || undefined })
+            }
+            className={cn(selectClass, "max-w-48")}
+          >
+            <option value="">{t("allSeries")}</option>
+            {seriesNames.map((name) => (
+              <option key={name} value={name}>
+                {name}
+              </option>
+            ))}
+          </select>
+        )}
         <select
           aria-label={t("sort")}
           value={params.sort}
@@ -176,11 +205,30 @@ export function LibraryToolbar({
         >
           {SORTS.map((sort) => (
             <option key={sort} value={sort}>
-              {t(`sorts.${sort}`)}
+              {sort === "added" && params.series
+                ? t("sorts.series")
+                : t(`sorts.${sort}`)}
             </option>
           ))}
         </select>
       </div>
+      {activeSeries && (
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-teal/40 bg-teal/15 px-3 py-1 text-xs font-medium text-teal">
+            <span className="truncate">
+              {t("seriesBadge", { series: activeSeries })}
+            </span>
+            <button
+              type="button"
+              onClick={() => go({ series: undefined })}
+              aria-label={t("clearSeries", { series: activeSeries })}
+              className="grid size-4 shrink-0 place-items-center rounded-full transition-colors hover:bg-teal/25 focus-visible:ring-2 focus-visible:ring-ring/60 focus-visible:outline-none"
+            >
+              <X className="size-3" aria-hidden />
+            </button>
+          </span>
+        </div>
+      )}
       <ChoiceChips
         legend={t("stateLegend")}
         hideLegend

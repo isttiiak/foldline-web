@@ -4,6 +4,8 @@ import { getTranslations } from "next-intl/server";
 import { Share2 } from "lucide-react";
 
 import { AddBookFlow } from "@/features/books/components/add-book-flow";
+import { getShelfKeys } from "@/features/books/server/queries";
+import { getProfile } from "@/features/profile/server/queries";
 import { sharedFindText } from "@/features/pwa/shared";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -19,7 +21,12 @@ function first(value: string | string[] | undefined): string | null {
 export default async function AddBookPage({
   searchParams,
 }: PageProps<"/app/add">) {
-  const t = await getTranslations("AddBook");
+  const [t, profile, shelfKeys] = await Promise.all([
+    getTranslations("AddBook"),
+    getProfile(),
+    getShelfKeys(),
+  ]);
+  const defaultFormat = profile?.preferredFormats[0] ?? "paperback";
   const params = await searchParams;
   const shared = sharedFindText({
     title: first(params.title),
@@ -42,7 +49,11 @@ export default async function AddBookPage({
         </p>
       )}
       <section className="rounded-3xl border bg-card/60 p-6 backdrop-blur-sm sm:p-8">
-        <AddBookFlow shared={shared} />
+        <AddBookFlow
+          shared={shared}
+          defaultFormat={defaultFormat}
+          shelfKeys={shelfKeys}
+        />
       </section>
     </div>
   );

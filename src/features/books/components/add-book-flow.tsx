@@ -1,19 +1,27 @@
 "use client";
 
-import { BookOpen, Plus } from "lucide-react";
+import { ArrowUpRight, BookOpen, Plus } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 
 import { Button, buttonVariants } from "@/components/ui/button";
+import { randomDesign } from "@/features/covers/designs";
+import { bookKey } from "@/features/merge/duplicates";
 import type { BookCandidate } from "@/features/metadata/types";
 import { springs } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
-import type { AddBookState } from "../schemas";
+import {
+  type AddBookState,
+  type EditionFormat,
+  quickAddInput,
+} from "../schemas";
+import { addBookAction } from "../server/actions";
 import { enrichEditionBackgroundAction } from "../server/detail-actions";
+import { type ShelfKeys, toShelfKeySets } from "../shelf-match";
 import { BookCover } from "./book-cover";
 import { BookForm } from "./book-form";
 import { FindBook } from "./find-book";
@@ -85,9 +93,19 @@ function Added({
       </div>
       <div className="flex flex-wrap justify-center gap-3">
         <Link
-          href="/app"
+          href={`/app/books/${result.workId}`}
           className={cn(
             buttonVariants({ size: "lg" }),
+            "h-11 gap-2 rounded-xl px-5",
+          )}
+        >
+          <ArrowUpRight className="size-4" aria-hidden />
+          {t("openBook")}
+        </Link>
+        <Link
+          href="/app"
+          className={cn(
+            buttonVariants({ variant: "outline", size: "lg" }),
             "h-11 gap-2 rounded-xl px-5",
           )}
         >
@@ -109,12 +127,81 @@ function Added({
   );
 }
 
-/** Find → check and complete → added. */
-export function AddBookFlow({ shared = null }: { shared?: string | null }) {
+const EMPTY_SHELF_KEYS: ShelfKeys = { isbns: [], keys: [] };
+
+/** Find -> check and complete -> added. */
+export function AddBookFlow({
+  shared = null,
+  defaultFormat = "paperback",
+  shelfKeys = EMPTY_SHELF_KEYS,
+}: {
+  shared?: string | null;
+  defaultFormat?: EditionFormat;
+  shelfKeys?: ShelfKeys;
+}) {
   const router = useRouter();
   const [step, setStep] = useState<Step>({ name: "find" });
   // A shared book fills the box once; kept across Back and cleared on "Add another".
   const [query, setQuery] = useState(shared ?? "");
+  const [addedKeys, setAddedKeys] = useState<ShelfKeys>(EMPTY_SHELF_KEYS);
+
+  const combinedShelfKeys = useMemo(
+    () =>
+      toShelfKeySets({
+        isbns: [...shelfKeys.isbns, ...addedKeys.isbns],
+        keys: [...shelfKeys.keys, ...addedKeys.keys],
+      }),
+    [shelfKeys, addedKeys],
+  );
+
+  function recordAdded(
+    title: string,
+    firstAuthor: string | undefined,
+    isbn: string | null | undefined,
+  ) {
+    const key = bookKey(title, firstAuthor);
+    if (!key && !isbn) return;
+    setAddedKeys((current) => ({
+      isbns: isbn ? [...current.isbns, isbn] : current.isbns,
+      keys: key ? [...current.keys, key] : current.keys,
+    }));
+  }
+
+  function finishAdded(
+    result: Extract<AddBookState, { status: "added" }>,
+    candidate: BookCandidate | null,
+    meta?: { firstAuthor?: string; isbn?: string | null },
+  ) {
+    recordAdded(
+      result.title,
+      meta?.firstAuthor ?? candidate?.authors[0],
+      meta?.isbn ?? candidate?.isbn13 ?? null,
+    );
+    if (result.enrichEditionId) {
+      void enrichEditionBackgroundAction(result.enrichEditionId)
+        .then((enriched) => {
+          if (enriched.changed) router.refresh();
+        })
+        .catch(() => {});
+    }
+    setStep({ name: "added", result, candidate });
+  }
+
+  async function handleQuickAdd(
+    candidate: BookCandidate,
+  ): Promise<AddBookState> {
+    const input = quickAddInput(candidate, defaultFormat, randomDesign());
+    const payload = new FormData();
+    payload.set("book", JSON.stringify(input));
+    const result = await addBookAction({ status: "idle" }, payload);
+    if (result.status === "added") {
+      finishAdded(result, candidate, {
+        firstAuthor: candidate.authors[0],
+        isbn: input.isbn || null,
+      });
+    }
+    return result;
+  }
 
   return (
     <AnimatePresence mode="wait" initial={false}>
@@ -123,6 +210,8 @@ export function AddBookFlow({ shared = null }: { shared?: string | null }) {
           <FindBook
             text={query}
             onTextChange={setQuery}
+            shelfKeys={combinedShelfKeys}
+            onQuickAdd={handleQuickAdd}
             onPick={(candidate, prefill) =>
               setStep({
                 name: "form",
@@ -140,17 +229,9 @@ export function AddBookFlow({ shared = null }: { shared?: string | null }) {
             candidate={step.candidate}
             isbn={step.isbn}
             initialTitle={step.title}
+            defaultFormat={defaultFormat}
             onBack={() => setStep({ name: "find" })}
-            onDone={(result) => {
-              if (result.enrichEditionId) {
-                void enrichEditionBackgroundAction(result.enrichEditionId)
-                  .then((enriched) => {
-                    if (enriched.changed) router.refresh();
-                  })
-                  .catch(() => {});
-              }
-              setStep({ name: "added", result, candidate: step.candidate });
-            }}
+            onDone={(result, meta) => finishAdded(result, step.candidate, meta)}
           />
         </motion.div>
       )}

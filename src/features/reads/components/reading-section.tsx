@@ -12,7 +12,7 @@ import { useFormatter, useTranslations } from "next-intl";
 import { useState, useTransition } from "react";
 
 import { Button } from "@/components/ui/button";
-import { STATE_BADGES } from "@/features/books/components/book-hero";
+import { STATE_BADGES } from "@/features/books/state-badges";
 import type { BookDetail, BookRead } from "@/features/books/server/queries";
 import type { CustomStatus } from "@/features/custom/server/queries";
 import { LogProgress } from "@/features/progress/components/log-progress";

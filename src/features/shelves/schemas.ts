@@ -1,6 +1,10 @@
 import { z } from "zod";
 
-import { EDITION_FORMATS, READ_STATES } from "@/features/books/schemas";
+import {
+  BOOK_LIMITS,
+  EDITION_FORMATS,
+  READ_STATES,
+} from "@/features/books/schemas";
 import {
   libraryHref,
   SORTS,
@@ -51,6 +55,7 @@ export const smartQuerySchema = z
     format: z.enum(EDITION_FORMATS).optional(),
     tag: z.uuid().optional(),
     status: z.uuid().optional(),
+    series: z.string().trim().min(1).max(BOOK_LIMITS.series).optional(),
     sort: z.enum(SORTS).optional(),
   })
   .strip();
@@ -64,6 +69,7 @@ export function smartQueryFrom(params: Partial<LibraryParams>): SmartQuery {
     format: params.format,
     tag: params.tag,
     status: params.status,
+    series: params.series || undefined,
     sort: params.sort && params.sort !== "added" ? params.sort : undefined,
   });
 }
@@ -71,7 +77,12 @@ export function smartQueryFrom(params: Partial<LibraryParams>): SmartQuery {
 /** Whether a view has anything to remember (a smart shelf of everything says nothing). */
 export function isMeaningfulQuery(query: SmartQuery): boolean {
   return Boolean(
-    query.q || query.state || query.format || query.tag || query.status,
+    query.q ||
+    query.state ||
+    query.format ||
+    query.tag ||
+    query.status ||
+    query.series,
   );
 }
 

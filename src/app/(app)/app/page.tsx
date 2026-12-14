@@ -20,7 +20,7 @@ export default async function LibraryPage({ searchParams }: PageProps<"/app">) {
   const params = parseLibraryParams(await searchParams);
   const profile = await getProfile();
   const [
-    { books, total, hasMore, counts, hasBooks },
+    { books, total, hasMore, counts, hasBooks, seriesNames },
     { goals },
     tags,
     shelves,
@@ -91,6 +91,7 @@ export default async function LibraryPage({ searchParams }: PageProps<"/app">) {
         tags={tags}
         shelves={shelves.filter((shelf) => shelf.kind === "manual")}
         statuses={statuses}
+        seriesNames={seriesNames}
       />
       {books.length > 0 ? (
         <>

@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { COVER_DESIGNS } from "@/features/covers/designs";
+import { COVER_DESIGNS, type CoverDesign } from "@/features/covers/designs";
 import { toIsbn13 } from "@/features/metadata/isbn";
 import type { BookCandidate } from "@/features/metadata/types";
 import { Constants } from "@/lib/supabase/database.types";
@@ -190,6 +190,8 @@ export function formValuesFrom(
   typedIsbn = "",
   /** A title the reader searched before switching to "Add by hand". */
   typedTitle = "",
+  /** Initial edition format, e.g. from the reader's preferred formats. */
+  defaultFormat: EditionFormat = "paperback",
 ) {
   return {
     title: candidate?.title ?? typedTitle,
@@ -199,7 +201,7 @@ export function formValuesFrom(
     translators: [] as string[],
     originalTitle: "",
     originalLanguage: "",
-    format: "paperback" as EditionFormat,
+    format: defaultFormat,
     pageCount: candidate?.pageCount ?? null,
     durationMinutes: null as number | null,
     publisher: candidate?.publisher ?? "",
@@ -209,6 +211,55 @@ export function formValuesFrom(
     isbn: candidate?.isbn13 ?? candidate?.isbn10 ?? typedIsbn,
     boughtFrom: "",
     description: candidate?.description ?? "",
+  };
+}
+
+/** Build a ready-to-save Planned book payload for one-tap Quick add from search results. */
+export function quickAddInput(
+  candidate: BookCandidate,
+  defaultFormat: EditionFormat = "paperback",
+  coverDesign?: CoverDesign,
+): AddBookInput {
+  const rawIsbn = candidate.isbn13 ?? candidate.isbn10 ?? "";
+  const validIsbn = rawIsbn ? (toIsbn13(rawIsbn) ?? "") : "";
+  const rawPages = candidate.pageCount;
+  const pageCount =
+    defaultFormat !== "audiobook" &&
+    rawPages !== null &&
+    Number.isInteger(rawPages) &&
+    rawPages >= 1 &&
+    rawPages <= BOOK_LIMITS.count
+      ? rawPages
+      : null;
+
+  return {
+    title: candidate.title.trim().slice(0, BOOK_LIMITS.title),
+    titleRomanized: "",
+    subtitle: (candidate.subtitle ?? "").slice(0, BOOK_LIMITS.title),
+    authors: candidate.authors.slice(0, BOOK_LIMITS.authors),
+    translators: [],
+    originalTitle: "",
+    originalLanguage: "",
+    format: defaultFormat,
+    pageCount,
+    durationMinutes: null,
+    publisher: (candidate.publisher ?? "").slice(0, BOOK_LIMITS.publisher),
+    editionStatement: "",
+    publishedDate: (candidate.publishedDate ?? "").slice(
+      0,
+      BOOK_LIMITS.published,
+    ),
+    language: (candidate.language ?? "").slice(0, 35),
+    isbn: validIsbn,
+    boughtFrom: "",
+    coverDesign,
+    coverDesignChosen: false,
+    description: (candidate.description ?? "").slice(
+      0,
+      BOOK_LIMITS.description,
+    ),
+    state: "planned",
+    candidate,
   };
 }
 

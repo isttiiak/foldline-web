@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { Loader2, PenLine, Search } from "lucide-react";
+import { Check, Loader2, PenLine, Plus, Search } from "lucide-react";
 import { motion } from "motion/react";
 import { useTranslations } from "next-intl";
 import { useEffect, useId, useState } from "react";
@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import type { BookCandidate } from "@/features/metadata/types";
 import { springs, stagger, fadeUp } from "@/lib/motion";
 
+import { useLanguageName } from "../languages";
 import {
   lookupIsbn,
   MetadataError,
@@ -17,6 +18,8 @@ import {
   searchBooks,
 } from "../metadata-client";
 import { parseFindInput } from "../parse-input";
+import type { AddBookState } from "../schemas";
+import { isCandidateOnShelf, type ShelfKeySets } from "../shelf-match";
 import { BookCover } from "./book-cover";
 
 function useDebounced<T>(value: T, ms: number): T {
@@ -50,6 +53,8 @@ export function FindBook({
   text,
   onTextChange,
   onPick,
+  shelfKeys,
+  onQuickAdd,
 }: {
   text: string;
   onTextChange: (text: string) => void;
@@ -58,9 +63,15 @@ export function FindBook({
     candidate: BookCandidate | null,
     prefill?: { isbn?: string; title?: string },
   ) => void;
+  shelfKeys?: ShelfKeySets;
+  onQuickAdd?: (candidate: BookCandidate) => Promise<AddBookState>;
 }) {
   const t = useTranslations("AddBook.find");
+  const tForm = useTranslations("AddBook.form");
+  const languageName = useLanguageName();
   const id = useId();
+  const [quickAddingKey, setQuickAddingKey] = useState<string | null>(null);
+  const [quickError, setQuickError] = useState<string | null>(null);
   const intent = parseFindInput(useDebounced(text, 350));
 
   const search = useQuery({
@@ -123,7 +134,10 @@ export function FindBook({
             id={`${id}-q`}
             type="search"
             value={text}
-            onChange={(event) => onTextChange(event.target.value)}
+            onChange={(event) => {
+              setQuickError(null);
+              onTextChange(event.target.value);
+            }}
             placeholder={t("placeholder")}
             autoComplete="off"
             autoFocus
@@ -157,6 +171,14 @@ export function FindBook({
             {message}
           </p>
         )}
+        {quickError && (
+          <p
+            role="alert"
+            className="mt-3 rounded-2xl border border-amber/30 bg-amber/10 px-4 py-3 text-sm text-amber"
+          >
+            {quickError}
+          </p>
+        )}
       </div>
 
       {results.length > 0 && (
@@ -168,35 +190,111 @@ export function FindBook({
           className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4"
           aria-label={t("resultsLabel")}
         >
-          {results.map((book, index) => (
-            <motion.li
-              key={`${book.provider}-${index}-${book.title}`}
-              variants={fadeUp}
-            >
-              <button
-                type="button"
-                onClick={() => onPick(book)}
-                className="group flex w-full press flex-col gap-2 rounded-2xl p-2 text-left hover:bg-card/70 focus-visible:ring-3 focus-visible:ring-ring/60 focus-visible:outline-none"
+          {results.map((book, index) => {
+            const cardKey = `${book.provider}-${index}-${book.title}`;
+            const onShelf = shelfKeys
+              ? isCandidateOnShelf(book, shelfKeys)
+              : false;
+            const busy = quickAddingKey === cardKey;
+            const metaFacts = [
+              book.language ? languageName(book.language) : null,
+              book.pageCount && book.pageCount > 0
+                ? t("pages", { count: book.pageCount })
+                : null,
+            ].filter(Boolean);
+
+            return (
+              <motion.li
+                key={cardKey}
+                variants={fadeUp}
+                className="flex flex-col justify-between gap-2 rounded-2xl p-2 transition-colors hover:bg-card/70"
               >
-                <motion.div
-                  whileHover={{ y: -4, rotate: -1 }}
-                  transition={springs.snappy}
+                <button
+                  type="button"
+                  onClick={() => onPick(book)}
+                  className="group flex w-full press flex-col gap-2 rounded-xl text-left focus-visible:ring-3 focus-visible:ring-ring/60 focus-visible:outline-none"
                 >
-                  <BookCover
-                    src={book.coverUrl}
-                    title={book.title}
-                    author={book.authors[0]}
-                  />
-                </motion.div>
-                <span className="line-clamp-2 font-medium">{book.title}</span>
-                <span className="line-clamp-1 text-sm text-muted-foreground">
-                  {[book.authors.slice(0, 2).join(", "), book.publishedDate]
-                    .filter(Boolean)
-                    .join(" · ")}
-                </span>
-              </button>
-            </motion.li>
-          ))}
+                  <motion.div
+                    whileHover={{ y: -4, rotate: -1 }}
+                    transition={springs.snappy}
+                  >
+                    <BookCover
+                      src={book.coverUrl}
+                      title={book.title}
+                      author={book.authors[0]}
+                    />
+                  </motion.div>
+                  <span className="line-clamp-2 leading-snug font-medium">
+                    {book.title}
+                  </span>
+                  <span className="line-clamp-1 text-sm text-muted-foreground">
+                    {[book.authors.slice(0, 2).join(", "), book.publishedDate]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </span>
+                  {book.publisher && (
+                    <span className="line-clamp-1 text-xs text-muted-foreground">
+                      {book.publisher}
+                    </span>
+                  )}
+                  {metaFacts.length > 0 && (
+                    <span className="line-clamp-1 text-xs text-muted-foreground">
+                      {metaFacts.join(" · ")}
+                    </span>
+                  )}
+                </button>
+                {(onShelf || onQuickAdd) && (
+                  <div className="flex flex-wrap items-center gap-2 pt-0.5">
+                    {onShelf ? (
+                      <span className="inline-flex w-fit items-center gap-1 rounded-full border border-teal/40 bg-teal/15 px-2.5 py-0.5 text-xs font-medium text-teal">
+                        <Check className="size-3" aria-hidden />
+                        {t("onShelf")}
+                      </span>
+                    ) : (
+                      onQuickAdd && (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          disabled={quickAddingKey !== null}
+                          aria-label={t("quickAddLabel", { title: book.title })}
+                          onClick={() => {
+                            setQuickError(null);
+                            setQuickAddingKey(cardKey);
+                            void onQuickAdd(book)
+                              .then((res) => {
+                                if (res.status === "duplicate") {
+                                  setQuickError(
+                                    tForm("duplicate", { title: res.title }),
+                                  );
+                                } else if (res.status === "error") {
+                                  setQuickError(tForm(`errors.${res.reason}`));
+                                }
+                              })
+                              .catch(() => {
+                                setQuickError(t("quickAddError"));
+                              })
+                              .finally(() => setQuickAddingKey(null));
+                          }}
+                          className="h-8 gap-1 rounded-lg px-2.5 text-xs"
+                        >
+                          {busy ? (
+                            <Loader2
+                              className="size-3.5 animate-spin"
+                              aria-hidden
+                            />
+                          ) : (
+                            <Plus className="size-3.5" aria-hidden />
+                          )}
+                          <span>{busy ? t("quickAdding") : t("quickAdd")}</span>
+                        </Button>
+                      )
+                    )}
+                  </div>
+                )}
+              </motion.li>
+            );
+          })}
         </motion.ul>
       )}
 

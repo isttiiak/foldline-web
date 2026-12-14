@@ -43,6 +43,7 @@ describe("smart shelves", () => {
   it("need something to filter by", () => {
     expect(isMeaningfulQuery({ sort: "title" })).toBe(false);
     expect(isMeaningfulQuery({ format: "audiobook" })).toBe(true);
+    expect(isMeaningfulQuery({ series: "Earthsea" })).toBe(true);
   });
 
   it("drop unknown keys and manual shelves", () => {
@@ -55,5 +56,6 @@ describe("smart shelves", () => {
     expect(smartShelfHref({ state: "planned", tag: ID })).toBe(
       `/app?state=planned&tag=${ID}`,
     );
+    expect(smartShelfHref({ series: "Earthsea" })).toBe("/app?series=Earthsea");
   });
 });

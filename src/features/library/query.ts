@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import {
+  BOOK_LIMITS,
   EDITION_FORMATS,
   READ_STATES,
   type EditionFormat,
@@ -25,6 +26,11 @@ const first = (value: unknown) => (Array.isArray(value) ? value[0] : value);
 
 const optionalId = z.preprocess(first, z.uuid().optional().catch(undefined));
 
+const optionalSeries = z.preprocess(
+  first,
+  z.string().trim().min(1).max(BOOK_LIMITS.series).optional().catch(undefined),
+);
+
 const optionalEnum = <T extends readonly [string, ...string[]]>(values: T) =>
   z.preprocess(first, z.enum(values).optional().catch(undefined));
 
@@ -40,6 +46,7 @@ export const libraryParamsSchema = z.object({
   tag: optionalId,
   shelf: optionalId,
   status: optionalId,
+  series: optionalSeries,
   sort: z.preprocess(first, z.enum(SORTS).catch("added").default("added")),
   pages: z.preprocess(
     first,
@@ -77,6 +84,8 @@ export type LibraryRow = {
   shelfIds: string[];
   /** The custom status of the latest read. */
   statusId: string | null;
+  seriesName: string | null;
+  seriesPosition: number | null;
 };
 
 export type StateCounts = Record<ReadState | "all", number>;
@@ -96,6 +105,14 @@ function byValueDesc(a: string | number | null, b: string | number | null) {
 
 const byAdded = (a: LibraryRow, b: LibraryRow) =>
   b.createdAt.localeCompare(a.createdAt);
+
+/** Series order ascending; books without a position come last. */
+function bySeriesPosition(a: LibraryRow, b: LibraryRow) {
+  if (a.seriesPosition === b.seriesPosition) return 0;
+  if (a.seriesPosition === null) return 1;
+  if (b.seriesPosition === null) return -1;
+  return a.seriesPosition - b.seriesPosition;
+}
 
 const COMPARERS: Record<LibrarySort, (a: LibraryRow, b: LibraryRow) => number> =
   {
@@ -124,24 +141,33 @@ export function countByState(rows: LibraryRow[]): StateCounts {
  * status filters (and search, applied before this) so each state chip says how
  * many books it shows.
  */
-export function applyLibraryView(
-  rows: LibraryRow[],
+export function applyLibraryView<T extends LibraryRow>(
+  rows: T[],
   params: Pick<LibraryParams, "state" | "format" | "sort"> &
-    Partial<Pick<LibraryParams, "tag" | "shelf" | "status">>,
-): { books: LibraryRow[]; counts: StateCounts } {
+    Partial<Pick<LibraryParams, "tag" | "shelf" | "status" | "series">>,
+): { books: T[]; counts: StateCounts } {
+  const seriesFilter = params.series?.trim().toLocaleLowerCase();
   const inFormat = rows.filter(
     (row) =>
       (!params.format || row.formats.includes(params.format)) &&
       (!params.tag || row.tagIds.includes(params.tag)) &&
       (!params.shelf || row.shelfIds.includes(params.shelf)) &&
-      (!params.status || row.statusId === params.status),
+      (!params.status || row.statusId === params.status) &&
+      (!seriesFilter ||
+        row.seriesName?.trim().toLocaleLowerCase() === seriesFilter),
   );
   const inState = params.state
     ? inFormat.filter((row) => row.state === params.state)
     : inFormat;
   // Ties fall back to newest added so the order never jumps around.
   const compare = COMPARERS[params.sort];
-  const books = [...inState].sort((a, b) => compare(a, b) || byAdded(a, b));
+  const books = [...inState].sort((a, b) =>
+    seriesFilter && params.sort === "added"
+      ? bySeriesPosition(a, b) ||
+        collator.compare(a.title, b.title) ||
+        byAdded(a, b)
+      : compare(a, b) || byAdded(a, b),
+  );
   return { books, counts: countByState(inFormat) };
 }
 
@@ -159,6 +185,7 @@ export function libraryHref(params: Partial<LibraryParams>): string {
   if (params.tag) search.set("tag", params.tag);
   if (params.shelf) search.set("shelf", params.shelf);
   if (params.status) search.set("status", params.status);
+  if (params.series) search.set("series", params.series);
   if (params.sort && params.sort !== "added") search.set("sort", params.sort);
   if (params.pages && params.pages > 1)
     search.set("pages", String(params.pages));

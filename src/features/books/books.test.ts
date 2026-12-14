@@ -10,6 +10,7 @@ import {
   editionColumns,
   editionEditSchema,
   formValuesFrom,
+  quickAddInput,
   readDates,
   workEditSchema,
 } from "./schemas";
@@ -387,5 +388,49 @@ describe("editing on the book page", () => {
         isbn_13: "978-0-14-044913-7",
       }).success,
     ).toBe(false);
+  });
+});
+
+describe("default format and quickAddInput", () => {
+  test("formValuesFrom defaults to paperback and honours preferred defaultFormat", () => {
+    expect(formValuesFrom(candidate).format).toBe("paperback");
+    expect(formValuesFrom(candidate, "", "", "ebook").format).toBe("ebook");
+    expect(formValuesFrom(null, "", "Dune", "audiobook").format).toBe(
+      "audiobook",
+    );
+  });
+
+  test("quickAddInput builds a valid Planned payload using defaultFormat", () => {
+    const ebookInput = quickAddInput(candidate, "ebook", "lantern");
+    const parsedEbook = addBookSchema.parse(ebookInput);
+    expect(parsedEbook).toMatchObject({
+      title: "The Odyssey",
+      format: "ebook",
+      state: "planned",
+      pageCount: 560,
+      isbn: "9780140268867",
+      coverDesign: "lantern",
+      coverDesignChosen: false,
+    });
+
+    const audioInput = quickAddInput(candidate, "audiobook");
+    const parsedAudio = addBookSchema.parse(audioInput);
+    expect(parsedAudio.format).toBe("audiobook");
+    expect(parsedAudio.pageCount).toBeNull();
+    expect(parsedAudio.state).toBe("planned");
+  });
+
+  test("quickAddInput tolerates noisy provider values", () => {
+    const noisy = {
+      ...candidate,
+      authors: Array.from({ length: 15 }, (_, i) => `Author ${i}`),
+      pageCount: 0,
+      isbn13: "bad-isbn",
+      isbn10: null,
+    };
+    const parsed = addBookSchema.parse(quickAddInput(noisy, "paperback"));
+    expect(parsed.authors).toHaveLength(10);
+    expect(parsed.pageCount).toBeNull();
+    expect(parsed.isbn).toBeNull();
   });
 });

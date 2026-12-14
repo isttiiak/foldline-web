@@ -15,6 +15,7 @@ import { TagInput } from "@/components/tag-input";
 import { Button } from "@/components/ui/button";
 import { CoverPicker } from "@/features/covers/cover-picker";
 import { type CoverDesign, randomDesign } from "@/features/covers/designs";
+import { toIsbn13 } from "@/features/metadata/isbn";
 import type { BookCandidate } from "@/features/metadata/types";
 import { localToday as today } from "@/lib/dates";
 import { resizeCover } from "@/lib/images";
@@ -58,6 +59,7 @@ export function BookForm({
   candidate,
   isbn,
   initialTitle,
+  defaultFormat = "paperback",
   onBack,
   onDone,
 }: {
@@ -66,15 +68,20 @@ export function BookForm({
   isbn?: string;
   /** A search query the reader typed before switching to "Add by hand". */
   initialTitle?: string;
+  /** Initial edition format, e.g. from profiles.preferred_formats[0]. */
+  defaultFormat?: EditionFormat;
   onBack: () => void;
-  onDone: (state: Extract<AddBookState, { status: "added" }>) => void;
+  onDone: (
+    state: Extract<AddBookState, { status: "added" }>,
+    meta?: { firstAuthor?: string; isbn?: string | null },
+  ) => void;
 }) {
   const t = useTranslations("AddBook.form");
   const tFormats = useTranslations("AddBook.formats");
   const tStates = useTranslations("AddBook.states");
   const id = useId();
   const tCovers = useTranslations("Covers");
-  const initial = formValuesFrom(candidate, isbn, initialTitle);
+  const initial = formValuesFrom(candidate, isbn, initialTitle, defaultFormat);
 
   const [authors, setAuthors] = useState<string[]>(initial.authors);
   const [translators, setTranslators] = useState<string[]>(initial.translators);
@@ -92,11 +99,14 @@ export function BookForm({
   const [designChosen, setDesignChosen] = useState(false);
   const [pickingDesign, setPickingDesign] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
+  const lastSubmitted = useRef<{ firstAuthor?: string; isbn?: string | null }>(
+    {},
+  );
 
   const [state, dispatch, pending] = useActionState(
     async (prev: AddBookState, form: FormData) => {
       const next = await addBookAction(prev, form);
-      if (next.status === "added") onDone(next);
+      if (next.status === "added") onDone(next, lastSubmitted.current);
       return next;
     },
     idle,
@@ -153,6 +163,10 @@ export function BookForm({
     const payload = new FormData();
     payload.set("book", JSON.stringify(book));
     if (cover) payload.set("cover", cover.file);
+    lastSubmitted.current = {
+      firstAuthor: authors[0],
+      isbn: book.isbn ? toIsbn13(book.isbn) : null,
+    };
     startTransition(() => dispatch(payload));
   }
 

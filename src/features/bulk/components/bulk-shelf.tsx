@@ -1,6 +1,13 @@
 "use client";
 
-import { CheckSquare, Loader2, Trash2, X } from "lucide-react";
+import {
+  CheckSquare,
+  LayoutGrid,
+  List,
+  Loader2,
+  Trash2,
+  X,
+} from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useTranslations } from "next-intl";
 import { useState, useTransition } from "react";
@@ -18,6 +25,7 @@ import { Button } from "@/components/ui/button";
 import { READ_STATES, type ReadState } from "@/features/books/schemas";
 import { ShelfGrid } from "@/features/library/components/shelf-grid";
 import type { ShelfBook } from "@/features/library/server/queries";
+import { useShelfView } from "@/features/library/view";
 import { useOfferUndo } from "@/features/undo/components/undo-toast";
 import { springs } from "@/lib/motion";
 import { cn } from "@/lib/utils";
@@ -46,8 +54,10 @@ export function BulkShelf({
   shelves: Named[];
 }) {
   const t = useTranslations("Bulk");
+  const tShelf = useTranslations("Shelf");
   const tStates = useTranslations("AddBook.states");
   const offerUndo = useOfferUndo();
+  const [view, setView] = useShelfView();
   const [selecting, setSelecting] = useState(false);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [newTag, setNewTag] = useState<string | null>(null);
@@ -113,44 +123,86 @@ export function BulkShelf({
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center justify-end gap-2">
-        {selecting ? (
-          <>
-            <Button
-              variant="ghost"
-              size="sm"
-              className="rounded-lg"
-              onClick={() =>
-                setSelected(new Set(books.slice(0, BULK_MAX).map((b) => b.id)))
-              }
-            >
-              {t("selectAll")}
-            </Button>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div
+          role="group"
+          aria-label={tShelf("viewLabel")}
+          className="inline-flex items-center rounded-xl border border-border bg-card/60 p-0.5"
+        >
+          <button
+            type="button"
+            aria-pressed={view === "grid"}
+            aria-label={tShelf("views.gridLabel")}
+            onClick={() => setView("grid")}
+            className={cn(
+              "inline-flex h-8 press items-center gap-1.5 rounded-[10px] px-2.5 text-xs font-medium transition-colors focus-visible:ring-3 focus-visible:ring-ring/60 focus-visible:outline-none",
+              view === "grid"
+                ? "bg-amber/15 text-amber"
+                : "text-muted-foreground hover:text-foreground",
+            )}
+          >
+            <LayoutGrid className="size-3.5" aria-hidden />
+            <span>{tShelf("views.grid")}</span>
+          </button>
+          <button
+            type="button"
+            aria-pressed={view === "list"}
+            aria-label={tShelf("views.listLabel")}
+            onClick={() => setView("list")}
+            className={cn(
+              "inline-flex h-8 press items-center gap-1.5 rounded-[10px] px-2.5 text-xs font-medium transition-colors focus-visible:ring-3 focus-visible:ring-ring/60 focus-visible:outline-none",
+              view === "list"
+                ? "bg-amber/15 text-amber"
+                : "text-muted-foreground hover:text-foreground",
+            )}
+          >
+            <List className="size-3.5" aria-hidden />
+            <span>{tShelf("views.list")}</span>
+          </button>
+        </div>
+
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          {selecting ? (
+            <>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="rounded-lg"
+                onClick={() =>
+                  setSelected(
+                    new Set(books.slice(0, BULK_MAX).map((b) => b.id)),
+                  )
+                }
+              >
+                {t("selectAll")}
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                className="gap-1.5 rounded-lg"
+                onClick={stop}
+              >
+                <X className="size-4" aria-hidden />
+                {t("done")}
+              </Button>
+            </>
+          ) : (
             <Button
               variant="outline"
               size="sm"
               className="gap-1.5 rounded-lg"
-              onClick={stop}
+              onClick={() => setSelecting(true)}
             >
-              <X className="size-4" aria-hidden />
-              {t("done")}
+              <CheckSquare className="size-4" aria-hidden />
+              {t("select")}
             </Button>
-          </>
-        ) : (
-          <Button
-            variant="outline"
-            size="sm"
-            className="gap-1.5 rounded-lg"
-            onClick={() => setSelecting(true)}
-          >
-            <CheckSquare className="size-4" aria-hidden />
-            {t("select")}
-          </Button>
-        )}
+          )}
+        </div>
       </div>
 
       <ShelfGrid
         books={books}
+        view={view}
         selection={selecting ? { selected, toggle } : undefined}
       />
 
