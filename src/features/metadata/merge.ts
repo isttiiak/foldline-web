@@ -1,3 +1,4 @@
+import { bookKey } from "@/features/merge/duplicates";
 import type { Json } from "@/lib/supabase/database.types";
 
 import type { BookCandidate, ProviderIds } from "./types";
@@ -29,6 +30,46 @@ export function mergeCandidates(
     primary.providerIds,
     secondary.providerIds,
   ) as ProviderIds;
+  return merged;
+}
+
+/**
+ * Merge and deduplicate search candidates from multiple providers. Matches by
+ * shared ISBN-13 or normalised title+first-author key, merging fields into the
+ * first hit so descriptions, covers and provider IDs combine cleanly.
+ */
+export function mergeSearchResults(
+  lists: readonly BookCandidate[][],
+  limit = 25,
+): BookCandidate[] {
+  const merged: BookCandidate[] = [];
+  const byIsbn = new Map<string, number>();
+  const byTitle = new Map<string, number>();
+
+  for (const list of lists) {
+    for (const candidate of list) {
+      const isbn = candidate.isbn13 ?? null;
+      const key = bookKey(candidate.title, candidate.authors[0]);
+      const existingIndex =
+        (isbn ? byIsbn.get(isbn) : undefined) ??
+        (key ? byTitle.get(key) : undefined);
+
+      if (existingIndex !== undefined) {
+        const combined = mergeCandidates(merged[existingIndex]!, candidate);
+        merged[existingIndex] = combined;
+        if (combined.isbn13) byIsbn.set(combined.isbn13, existingIndex);
+        if (key) byTitle.set(key, existingIndex);
+        continue;
+      }
+
+      if (merged.length >= limit) continue;
+      const index = merged.length;
+      merged.push(candidate);
+      if (isbn) byIsbn.set(isbn, index);
+      if (key) byTitle.set(key, index);
+    }
+  }
+
   return merged;
 }
 

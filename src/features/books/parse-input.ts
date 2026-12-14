@@ -34,13 +34,70 @@ function isbnFromUrl(url: URL): string | null {
   return null;
 }
 
+function cleanSlug(raw: string): string | null {
+  const cleaned = raw
+    .replace(/[_+-]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (cleaned.length < MIN_QUERY || /^\d+$/.test(cleaned)) return null;
+  return cleaned.slice(0, 200);
+}
+
+function queryFromUrl(url: URL): string | null {
+  const host = url.hostname.toLowerCase().replace(/^www\./, "");
+  const path = safeDecodePathname(url.pathname);
+
+  if (host === "goodreads.com" || host.endsWith(".goodreads.com")) {
+    const match = path.match(/^\/book\/show\/\d+[.-]([^/]+)/i);
+    if (match) return cleanSlug(match[1]);
+  }
+
+  if (host === "rokomari.com" || host.endsWith(".rokomari.com")) {
+    const match = path.match(/^\/book\/\d+\/([^/]+)/i);
+    if (match) return cleanSlug(match[1]);
+  }
+
+  if (host === "openlibrary.org" || host.endsWith(".openlibrary.org")) {
+    const match = path.match(/^\/(?:works|books)\/OL\d+[WM]\/([^/]+)/i);
+    if (match) return cleanSlug(match[1]);
+  }
+
+  const isGoogleBooks =
+    /^books\.google\.[a-z.]+$/.test(host) ||
+    ((host === "google.com" || host.endsWith(".google.com")) &&
+      path.startsWith("/books"));
+  if (isGoogleBooks) {
+    const edition = path.match(/^\/books\/edition\/([^/]+)\/[^/]+/i);
+    if (edition) return cleanSlug(edition[1]);
+    const about = path.match(/^\/books\/about\/([^/]+?)(?:\.html)?(?:\/|$)/i);
+    if (about) return cleanSlug(about[1]);
+    const q = url.searchParams.get("q") ?? url.searchParams.get("dq");
+    if (q) {
+      const stripped = q
+        .replace(/\b(?:intitle|inauthor|inpublisher|subject):/gi, " ")
+        .replace(/["']/g, " ");
+      return cleanSlug(stripped);
+    }
+  }
+
+  if (host === "play.google.com") {
+    const match = path.match(/^\/store\/books\/details\/([^/]+)/i);
+    if (match) return cleanSlug(match[1]);
+  }
+
+  return null;
+}
+
 export function parseFindInput(raw: string): FindIntent {
   const text = raw.trim();
   if (!text) return { kind: "empty" };
 
   if (/^https?:\/\//i.test(text) && URL.canParse(text)) {
-    const isbn13 = isbnFromUrl(new URL(text));
-    return isbn13 ? { kind: "isbn", isbn13 } : { kind: "unsupportedUrl" };
+    const url = new URL(text);
+    const isbn13 = isbnFromUrl(url);
+    if (isbn13) return { kind: "isbn", isbn13 };
+    const query = queryFromUrl(url);
+    return query ? { kind: "search", query } : { kind: "unsupportedUrl" };
   }
 
   const isbn13 = toIsbn13(text);

@@ -71,7 +71,45 @@ describe("parseFindInput", () => {
     });
     expect(
       parseFindInput("https://www.goodreads.com/book/show/1381.The_Odyssey"),
+    ).toEqual({ kind: "search", query: "The Odyssey" });
+    expect(
+      parseFindInput("https://www.goodreads.com/book/show/50202953-piranesi"),
+    ).toEqual({ kind: "search", query: "piranesi" });
+    expect(
+      parseFindInput("https://www.goodreads.com/book/show/50202953"),
     ).toEqual({ kind: "unsupportedUrl" });
+    expect(
+      parseFindInput("https://www.rokomari.com/book/1234/pather-panchali"),
+    ).toEqual({ kind: "search", query: "pather panchali" });
+    expect(
+      parseFindInput(
+        "https://www.rokomari.com/book/999/%E0%A6%AA%E0%A6%A5%E0%A7%87%E0%A6%B0-%E0%A6%AA%E0%A6%BE%E0%A6%81%E0%A6%9A%E0%A6%BE%E0%A6%B2%E0%A7%80",
+      ),
+    ).toEqual({ kind: "search", query: "পথের পাঁচালী" });
+    expect(
+      parseFindInput("https://openlibrary.org/works/OL61982W/The_Odyssey"),
+    ).toEqual({ kind: "search", query: "The Odyssey" });
+    expect(
+      parseFindInput(
+        "https://www.google.com/books/edition/The_Odyssey/abc123XYZ?hl=en",
+      ),
+    ).toEqual({ kind: "search", query: "The Odyssey" });
+    expect(
+      parseFindInput(
+        "https://books.google.com/books/about/Pather_Panchali.html?id=xyz",
+      ),
+    ).toEqual({ kind: "search", query: "Pather Panchali" });
+    expect(
+      parseFindInput("https://books.google.com/books?q=intitle:Piranesi"),
+    ).toEqual({ kind: "search", query: "Piranesi" });
+    expect(
+      parseFindInput(
+        "https://play.google.com/store/books/details/The_Odyssey?id=xyz",
+      ),
+    ).toEqual({ kind: "search", query: "The Odyssey" });
+    expect(parseFindInput("https://example.org/about")).toEqual({
+      kind: "unsupportedUrl",
+    });
     expect(parseFindInput("https://example.org/book/%E0%A4%A/title")).toEqual({
       kind: "unsupportedUrl",
     });

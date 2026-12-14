@@ -1,11 +1,19 @@
 import type { EditionFormat, ReadState } from "@/features/books/schemas";
 import type { ProgressUnit } from "@/features/progress/fraction";
+import { searchRank } from "@/features/search/match";
+import { foldText } from "@/features/search/phonetic";
 
 /** A book as the palette needs it: enough to find it and to log progress on it. */
 export type PaletteBook = {
   id: string;
   title: string;
+  titleRomanized?: string | null;
+  originalTitle?: string | null;
+  subtitle?: string | null;
+  seriesName?: string | null;
   authors: string[];
+  isbns?: string[];
+  tags?: string[];
   /** The current read; null when the book has none. */
   readId: string | null;
   state: ReadState | null;
@@ -16,35 +24,15 @@ export type PaletteBook = {
 };
 
 /** Lowercase and strip accents so "Café" is found by "cafe". Bangla passes through. */
-export function fold(text: string): string {
-  return text
-    .normalize("NFD")
-    .replace(/\p{M}+/gu, (marks) => (/[ঀ-৿]/u.test(marks) ? marks : ""))
-    .normalize("NFC")
-    .toLowerCase()
-    .trim();
-}
+export const fold = foldText;
 
-/** Books whose title or any author contains every word typed. Title hits come first. */
+/** Books matching the query across titles, Bengali phonetic variants, authors, ISBNs, and tags. */
 export function matchBooks(books: PaletteBook[], query: string): PaletteBook[] {
-  const words = fold(query).split(/\s+/).filter(Boolean);
-  if (words.length === 0) return books;
+  if (!query.trim()) return books;
   const scored: { book: PaletteBook; score: number }[] = [];
   for (const book of books) {
-    const title = fold(book.title);
-    const authors = fold(book.authors.join(" "));
-    if (
-      !words.every((word) => title.includes(word) || authors.includes(word))
-    ) {
-      continue;
-    }
-    // Starting with the first word beats a mid-title hit, which beats an author-only hit.
-    const score = title.startsWith(words[0]!)
-      ? 0
-      : title.includes(words[0]!)
-        ? 1
-        : 2;
-    scored.push({ book, score });
+    const score = searchRank(book, query);
+    if (score !== null) scored.push({ book, score });
   }
   return scored.sort((a, b) => a.score - b.score).map(({ book }) => book);
 }

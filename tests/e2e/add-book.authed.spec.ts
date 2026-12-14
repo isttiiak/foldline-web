@@ -171,7 +171,7 @@ test("the find box explains ISBN typos and links without an ISBN", async ({
   const box = page.getByLabel("Find your book");
   await box.fill("978-0-14-044913-7");
   await expect(page.getByText("That ISBN does not look right.")).toBeVisible();
-  await box.fill("https://www.goodreads.com/book/show/1381.The_Odyssey");
+  await box.fill("https://example.org/about");
   await expect(
     page.getByText("We could not find an ISBN in that link."),
   ).toBeVisible();
