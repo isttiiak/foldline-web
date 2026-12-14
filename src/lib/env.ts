@@ -51,8 +51,9 @@ export function devLoginSecret(): string | null {
 }
 
 /**
- * Secret that authenticates scheduled Vercel Cron calls (e.g. /api/cron/keepalive).
- * Returns null when unset or shorter than 16 characters so the route stays closed.
+ * Secret that authenticates scheduled keep-alive calls (e.g. cron-job.org ->
+ * /api/cron/keepalive). Returns null when unset or shorter than 16 characters
+ * so the route stays closed.
  */
 export function cronSecret(): string | null {
   const parsed = z.string().min(16).safeParse(process.env.CRON_SECRET);
