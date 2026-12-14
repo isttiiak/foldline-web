@@ -138,6 +138,47 @@ Books the catalogues don't know, written down properly.
 - `0012_bengali_book_details.sql`: two optional columns, `works.title_romanized` and
   `editions.edition_statement`. Run it on dev and prod before using this version.
 
+## v1.3.0 (2026-12-14)
+
+Smarter book search (including Bengali titles), stronger security, and fixes for larger libraries.
+
+### Added
+
+- Bengali-aware search on the library page and command palette: typing in Bangla script, English
+  letters or phonetic variants (such as `adarsha` / `adarsh` / `আদর্শ`) finds matching books across
+  title, romanised title, original title, subtitle, series, ISBN and tags.
+- Parallel catalogue search: `/app/add` now queries Open Library and Google Books together, merges
+  and deduplicates results, and sends romanised query variants for Bangla titles.
+- Smarter link pasting on `/app/add`: Google Books volume URLs, Open Library work/edition links,
+  and title slugs from Goodreads, Rokomari, Amazon and StoryGraph URLs are recognised instead of
+  rejected.
+- Protected `/api/cron/keepalive` route (`CRON_SECRET`) for external free-tier schedulers to keep
+  the Supabase database active.
+
+### Security
+
+- Tightened `safeNextPath` to reject control characters and backslashes, closing an open-redirect
+  bypass on `/auth/callback`.
+- Added HTTP security headers (`Content-Security-Policy`, `X-Frame-Options`, `X-Content-Type-Options`,
+  `Referrer-Policy`, `Permissions-Policy`) in `next.config.ts`.
+- Guarded the disabled `requestMagicLink` Server Action, verified image magic bytes on cover and
+  avatar uploads, preferred `NEXT_PUBLIC_SITE_URL` in production OAuth redirects, handled malformed
+  percent-encoding safely, and matched custom Supabase hostnames in the service worker.
+
+### Fixed
+
+- Paginated past Supabase's 1,000-row cap in the library, stats and command palette so large
+  libraries (up to 5,000 imported books) never silently truncate.
+- Chunked bulk undo deletes to avoid `414 URI Too Long` errors and preserved undo snapshots if a
+  replay step fails.
+- Counted rereads in personal stats totals, refreshed UI after background ISBN enrichment, and
+  kept the typed search text when switching to "Add by hand" or going back.
+
+### Database migrations
+
+- `0013_security_hardening.sql`: size and shape constraints on `profiles`, `works`, `editions` and
+  `authors`, plus revoking write grants from `anon` on `profiles`. Applied on dev and prod.
+
 ## v0.10.0 (2026-10-15)
 
 A calm reading rhythm, and your library arranged your way.
