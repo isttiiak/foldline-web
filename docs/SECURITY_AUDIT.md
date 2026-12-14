@@ -80,4 +80,4 @@ Use this checklist to fix security issues, logical bugs, book-finding gaps, UX i
 - [x] Query Open Library + Google Books in parallel in `searchBooks`, merge & deduplicate results.
 - [x] Smarter URL parsing (Google Books, Open Library, Goodreads/Rokomari title slugs).
 - [x] Bengali-aware search (TODO item #3) + search `title_romanized`, `original_title`, `subtitle`, `series_name`, ISBN, tags.
-- [x] Add Vercel Cron (`/api/cron/keepalive` + `vercel.json`) protected by `CRON_SECRET` so Supabase stays alive even if GitHub Actions pauses after 60 days of repo inactivity.
+- [x] Add keep-alive cron endpoint (`/api/cron/keepalive`) protected by `CRON_SECRET` for an external free scheduler (such as `cron-job.org`, avoiding Vercel Hobby cron limits) so Supabase stays alive even if GitHub Actions pauses after 60 days of repo inactivity.
