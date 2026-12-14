@@ -17,8 +17,16 @@ describe("safeNextPath", () => {
     ["https://evil.example"],
     ["//evil.example"],
     ["/\\evil.example"],
+    ["/app\\evil.example"],
+    ["/\t/evil.example"],
+    ["/\r/evil.example"],
+    ["/\n/evil.example"],
+    ["/app\t/shelves"],
+    ["/app\u0000"],
+    ["/app\u007f"],
     ["app"],
-  ])("falls back to /app for %s", (input) => {
+    [" /app"],
+  ])("falls back to /app for %j", (input) => {
     expect(safeNextPath(input)).toBe("/app");
   });
 });

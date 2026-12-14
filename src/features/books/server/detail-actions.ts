@@ -254,7 +254,7 @@ export async function uploadEditionCoverAction(
   const session = await signedInClient(RATE_LIMITS.bookEdit);
   if (!session) return rateLimited;
   const id = idSchema.safeParse(formData.get("editionId"));
-  const file = coverFile(formData);
+  const file = await coverFile(formData);
   if (!id.success || !file || file === "invalid") {
     return { status: "error", reason: "invalid", fields: ["cover"] };
   }

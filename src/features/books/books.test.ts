@@ -72,6 +72,12 @@ describe("parseFindInput", () => {
     expect(
       parseFindInput("https://www.goodreads.com/book/show/1381.The_Odyssey"),
     ).toEqual({ kind: "unsupportedUrl" });
+    expect(parseFindInput("https://example.org/book/%E0%A4%A/title")).toEqual({
+      kind: "unsupportedUrl",
+    });
+    expect(
+      parseFindInput("https://example.org/%E0/isbn/9780140268867"),
+    ).toEqual({ kind: "isbn", isbn13: "9780140268867" });
   });
 
   test("words are a search, one letter is too little", () => {

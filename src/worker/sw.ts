@@ -12,6 +12,7 @@ import {
   SYNC_TAG,
   SYNCED_MESSAGE,
 } from "@/features/offline/queue";
+import { isSupabaseDataRequest } from "@/features/offline/supabase-url";
 
 /*
  * Foldline's service worker: the app shell offline, recently opened pages from
@@ -30,6 +31,17 @@ interface SyncEvent extends ExtendableEvent {
 }
 
 declare const self: ServiceWorkerGlobalScope;
+declare const process: { env: { NEXT_PUBLIC_SUPABASE_URL?: string } };
+
+function configuredSupabaseUrl(): string | undefined {
+  try {
+    return process.env.NEXT_PUBLIC_SUPABASE_URL;
+  } catch {
+    return undefined;
+  }
+}
+
+const SUPABASE_URL = configuredSupabaseUrl();
 
 /** Paths that must always reach the server: sign-in, uploads, downloads, APIs. */
 const NETWORK_ONLY_PATHS = [
@@ -48,9 +60,7 @@ const neverCached: RuntimeCaching[] = [
   },
   {
     // Supabase sign-in and data calls; signed cover and photo links may be cached.
-    matcher: ({ url }) =>
-      url.hostname.endsWith(".supabase.co") &&
-      !url.pathname.startsWith("/storage/"),
+    matcher: ({ url }) => isSupabaseDataRequest(url, SUPABASE_URL),
     handler: new NetworkOnly(),
   },
 ];

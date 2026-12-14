@@ -14,9 +14,14 @@ export async function GET(
   const denied = await guardMetadataRequest();
   if (denied) return denied;
 
-  const parsed = isbnParamSchema.safeParse(
-    decodeURIComponent((await params).isbn),
-  );
+  let decodedIsbn: string;
+  try {
+    decodedIsbn = decodeURIComponent((await params).isbn);
+  } catch {
+    return metadataError("invalid_input", 400);
+  }
+
+  const parsed = isbnParamSchema.safeParse(decodedIsbn);
   if (!parsed.success) return metadataError("invalid_input", 400);
 
   return lookupResponse(await lookupIsbn(parsed.data));
