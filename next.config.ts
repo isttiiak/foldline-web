@@ -2,15 +2,81 @@ import { withSerwist } from "@serwist/turbopack";
 import type { NextConfig } from "next";
 import createNextIntlPlugin from "next-intl/plugin";
 
+const COVER_IMAGE_ORIGINS = [
+  "https://covers.openlibrary.org",
+  "https://books.google.com",
+  "https://books.googleusercontent.com",
+  "https://lh3.googleusercontent.com",
+];
+
+function supabaseOrigin(): string {
+  const raw = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  return raw && URL.canParse(raw) ? new URL(raw).origin : "";
+}
+
+function buildCsp(isDev: boolean, extraConnectOrigins: string[] = []): string {
+  const supabase = supabaseOrigin();
+  const imgSources = [
+    "'self'",
+    "blob:",
+    "data:",
+    supabase,
+    ...COVER_IMAGE_ORIGINS,
+  ]
+    .filter(Boolean)
+    .join(" ");
+  const connectSources = ["'self'", supabase, ...extraConnectOrigins]
+    .filter(Boolean)
+    .join(" ");
+  const formSources = ["'self'", supabase, "https://accounts.google.com"]
+    .filter(Boolean)
+    .join(" ");
+
+  return [
+    "default-src 'self'",
+    `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}`,
+    "style-src 'self' 'unsafe-inline'",
+    `img-src ${imgSources}`,
+    "font-src 'self'",
+    `connect-src ${connectSources}`,
+    "worker-src 'self'",
+    "object-src 'none'",
+    "base-uri 'self'",
+    `form-action ${formSources}`,
+    "frame-ancestors 'none'",
+  ].join("; ");
+}
+
 const nextConfig: NextConfig = {
   // Keep the dev-only Next.js badge clear of the sidebar Sign out button.
   devIndicators: { position: "bottom-right" },
   async headers() {
+    const isDev = process.env.NODE_ENV === "development";
     return [
       {
-        // The service worker must never be served stale from the HTTP cache.
+        source: "/(.*)",
+        headers: [
+          { key: "X-Frame-Options", value: "DENY" },
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+          {
+            key: "Permissions-Policy",
+            value: "camera=(), microphone=(), geolocation=()",
+          },
+          { key: "Content-Security-Policy", value: buildCsp(isDev) },
+        ],
+      },
+      {
+        // The service worker must never be served stale from the HTTP cache,
+        // and its fetch() caching covers external cover images.
         source: "/serwist/:path*",
-        headers: [{ key: "Cache-Control", value: "no-cache" }],
+        headers: [
+          { key: "Cache-Control", value: "no-cache" },
+          {
+            key: "Content-Security-Policy",
+            value: buildCsp(isDev, COVER_IMAGE_ORIGINS),
+          },
+        ],
       },
     ];
   },

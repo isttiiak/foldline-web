@@ -9,14 +9,32 @@ export function isProtectedPath(pathname: string): boolean {
   );
 }
 
+const SENTINEL_ORIGIN = "https://foldline.invalid";
+
+function hasControlChar(value: string): boolean {
+  for (let i = 0; i < value.length; i++) {
+    const code = value.charCodeAt(i);
+    if (code <= 0x1f || code === 0x7f) return true;
+  }
+  return false;
+}
+
 /** Only allow same-site relative redirects, never `//evil.com`, `/\evil.com` or absolute URLs. */
 export function safeNextPath(next: string | null | undefined): string {
   if (
     !next ||
     !next.startsWith("/") ||
     next.startsWith("//") ||
-    next.startsWith("/\\")
+    next.includes("\\") ||
+    hasControlChar(next)
   ) {
+    return PROTECTED_PREFIX;
+  }
+  try {
+    if (new URL(next, SENTINEL_ORIGIN).origin !== SENTINEL_ORIGIN) {
+      return PROTECTED_PREFIX;
+    }
+  } catch {
     return PROTECTED_PREFIX;
   }
   return next;

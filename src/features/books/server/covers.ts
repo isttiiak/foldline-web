@@ -1,5 +1,7 @@
 import "server-only";
 
+import { hasValidImageMagic } from "@/lib/image-magic";
+
 import { BOOK_LIMITS, COVER_TYPES } from "../schemas";
 import type { Supabase } from "./guard";
 
@@ -36,14 +38,15 @@ export async function signedCoverUrls(
 }
 
 /** A picked cover photo from a form, if it is one we can store. */
-export function coverFile(
+export async function coverFile(
   formData: FormData,
   name = "cover",
-): File | null | "invalid" {
+): Promise<File | null | "invalid"> {
   const file = formData.get(name);
   if (!(file instanceof File) || file.size === 0) return null;
   const allowed = COVER_TYPES.some((type) => type === file.type);
-  return allowed && file.size <= BOOK_LIMITS.coverBytes ? file : "invalid";
+  if (!allowed || file.size > BOOK_LIMITS.coverBytes) return "invalid";
+  return (await hasValidImageMagic(file)) ? file : "invalid";
 }
 
 /**
@@ -56,7 +59,8 @@ export async function uploadCover(
   editionId: string,
   file: File,
 ): Promise<string | null> {
-  const type = COVER_TYPES.find((allowed) => allowed === file.type)!;
+  const type = COVER_TYPES.find((allowed) => allowed === file.type);
+  if (!type || !(await hasValidImageMagic(file))) return null;
   const path = `${userId}/${editionId}-${Date.now()}.${EXTENSIONS[type]}`;
   const { error } = await supabase.storage
     .from(COVER_BUCKET)

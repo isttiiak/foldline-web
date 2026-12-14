@@ -9,6 +9,7 @@ import {
   rateLimit,
 } from "@/features/rate-limit/server/rate-limit";
 import { getSessionUser } from "@/lib/auth";
+import { hasValidImageMagic } from "@/lib/image-magic";
 import { createClient } from "@/lib/supabase/server";
 
 import {
@@ -103,6 +104,9 @@ export async function uploadAvatarAction(
   if (!type) return { status: "error", reason: "type" };
   if (file.size > PROFILE_LIMITS.avatarBytes) {
     return { status: "error", reason: "size" };
+  }
+  if (!(await hasValidImageMagic(file))) {
+    return { status: "error", reason: "type" };
   }
 
   const supabase = await createClient();

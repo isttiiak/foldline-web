@@ -153,7 +153,7 @@ export async function addBookAction(
     return { status: "error", reason: "invalid", fields };
   }
   const values = parsed.data;
-  const cover = coverFile(formData);
+  const cover = await coverFile(formData);
   if (cover === "invalid") {
     return { status: "error", reason: "invalid", fields: ["cover"] };
   }

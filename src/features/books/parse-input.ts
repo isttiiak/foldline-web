@@ -17,8 +17,16 @@ const ISBN_LIKE = /^(?:isbn(?:-1[03])?:?\s*)?[\d][\d\s-]{8,16}[\dxX]$/i;
 const ISBN_TOKEN =
   /(?:^|[^\dA-Za-z])(97[89]\d{10}|\d{9}[\dXx])(?=$|[^\dA-Za-z])/g;
 
+function safeDecodePathname(pathname: string): string {
+  try {
+    return decodeURIComponent(pathname);
+  } catch {
+    return pathname;
+  }
+}
+
 function isbnFromUrl(url: URL): string | null {
-  const haystack = `${decodeURIComponent(url.pathname)} ${url.search}`;
+  const haystack = `${safeDecodePathname(url.pathname)} ${url.search}`;
   for (const match of haystack.matchAll(ISBN_TOKEN)) {
     const isbn = toIsbn13(match[1]);
     if (isbn) return isbn;

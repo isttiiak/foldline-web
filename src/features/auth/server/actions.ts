@@ -3,6 +3,7 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 
+import { AUTH_METHODS } from "@/features/auth/config";
 import { callbackUrl, LOGIN_PATH } from "@/features/auth/paths";
 import { magicLinkSchema, type MagicLinkState } from "@/features/auth/schemas";
 import {
@@ -11,8 +12,16 @@ import {
   rateLimitByIp,
 } from "@/features/rate-limit/server/rate-limit";
 import { getGoogleSignInUrl, sendMagicLink, signOut } from "@/lib/auth";
+import { siteUrl } from "@/lib/site";
 
 async function requestOrigin(): Promise<string> {
+  if (
+    process.env.NODE_ENV === "production" &&
+    process.env.NEXT_PUBLIC_SITE_URL &&
+    URL.canParse(process.env.NEXT_PUBLIC_SITE_URL)
+  ) {
+    return siteUrl().origin;
+  }
   const h = await headers();
   const origin = h.get("origin");
   if (origin) return origin;
@@ -25,6 +34,7 @@ export async function requestMagicLink(
   _prev: MagicLinkState,
   formData: FormData,
 ): Promise<MagicLinkState> {
+  if (!AUTH_METHODS.magicLink) return { status: "error", reason: "generic" };
   const parsed = magicLinkSchema.safeParse({
     email: formData.get("email"),
     next: formData.get("next") ?? undefined,
