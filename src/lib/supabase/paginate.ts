@@ -6,7 +6,7 @@ const DEFAULT_MAX_ROWS = 20_000;
 
 export type PageResult<T> = {
   data: T[] | null;
-  error: { message: string } | null;
+  error: { message: string; code?: string } | null;
 };
 
 /** Split an array into fixed-size chunks (useful to avoid 414 URI Too Long on `.in()` / `.or()`). */
@@ -22,7 +22,7 @@ export function chunkItems<T>(items: readonly T[], size: number): T[][] {
 export async function fetchAllPages<T>(
   fetchPage: (from: number, to: number) => PromiseLike<PageResult<T>>,
   { pageSize = POSTGREST_PAGE_SIZE, maxRows = DEFAULT_MAX_ROWS } = {},
-): Promise<{ data: T[]; error: { message: string } | null }> {
+): Promise<{ data: T[]; error: { message: string; code?: string } | null }> {
   const rows: T[] = [];
   for (let from = 0; from < maxRows; from += pageSize) {
     const { data, error } = await fetchPage(from, from + pageSize - 1);

@@ -18,6 +18,8 @@ import {
   getCustomFields,
   getCustomStatuses,
 } from "@/features/custom/server/queries";
+import { BookHighlights } from "@/features/highlights/components/book-highlights";
+import { getBookHighlights } from "@/features/highlights/server/queries";
 import { ReadingSection } from "@/features/reads/components/reading-section";
 import { BookOrganise } from "@/features/shelves/components/book-organise";
 import {
@@ -46,16 +48,25 @@ export default async function BookPage({
   const book = await bookFor(params);
   if (!book) notFound();
   const t = await getTranslations("BookDetail");
-  const [organising, tags, shelves, statuses, fields, custom, copies] =
-    await Promise.all([
-      getBookOrganising(book.id),
-      getTags(),
-      getShelves(),
-      getCustomStatuses(),
-      getCustomFields(),
-      getBookCustom(book.id),
-      getCopies(book.id),
-    ]);
+  const [
+    organising,
+    tags,
+    shelves,
+    statuses,
+    fields,
+    custom,
+    copies,
+    highlights,
+  ] = await Promise.all([
+    getBookOrganising(book.id),
+    getTags(),
+    getShelves(),
+    getCustomStatuses(),
+    getCustomFields(),
+    getBookCustom(book.id),
+    getCopies(book.id),
+    getBookHighlights(book.id),
+  ]);
 
   const current = book.reads[0] ?? null;
   const edition =
@@ -78,6 +89,8 @@ export default async function BookPage({
         edition={edition}
         state={current?.state ?? null}
         fraction={current?.progress[0]?.fraction ?? null}
+        rating={current?.rating ?? null}
+        finishedOn={current?.finishedOn ?? null}
       />
 
       <div className="grid gap-8 xl:grid-cols-[minmax(0,1fr)_22rem] xl:items-start">
@@ -86,6 +99,13 @@ export default async function BookPage({
             book={book}
             statuses={statuses}
             statusByRead={custom.statusByRead}
+          />
+          <BookHighlights
+            workId={book.id}
+            readId={current?.id ?? null}
+            bookTitle={book.title}
+            authors={book.authors}
+            highlights={highlights}
           />
           <AboutBook book={book} />
           <BookFields

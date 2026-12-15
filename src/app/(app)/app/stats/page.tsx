@@ -1,13 +1,16 @@
-import { EyeOff } from "lucide-react";
+import { BookHeart, EyeOff } from "lucide-react";
 import type { Metadata } from "next";
+import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 
+import { buttonVariants } from "@/components/ui/button";
 import { getProfile } from "@/features/profile/server/queries";
 import { HideStatsButton } from "@/features/stats/components/hide-toggle";
 import { StatsView } from "@/features/stats/components/stats-view";
 import { RhythmCalendar } from "@/features/rhythm/components/rhythm-calendar";
 import { getRhythm } from "@/features/rhythm/server/queries";
 import { getStats, todayIn } from "@/features/stats/server/queries";
+import { cn } from "@/lib/utils";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("Stats");
@@ -60,7 +63,19 @@ export default async function StatsPage({
           </h1>
           <p className="text-sm text-muted-foreground">{t("intro")}</p>
         </div>
-        <HideStatsButton hidden={false} />
+        <div className="flex flex-wrap items-center gap-2">
+          <Link
+            href={`/app/stats/letter?year=${year}`}
+            className={cn(
+              buttonVariants({ variant: "outline", size: "sm" }),
+              "h-10 gap-2 rounded-xl px-4",
+            )}
+          >
+            <BookHeart className="size-4 text-amber" aria-hidden />
+            {t("letterLink", { year })}
+          </Link>
+          <HideStatsButton hidden={false} />
+        </div>
       </div>
       <StatsView
         stats={stats}

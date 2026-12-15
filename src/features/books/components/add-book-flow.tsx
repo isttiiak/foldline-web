@@ -19,6 +19,7 @@ import {
   type EditionFormat,
   quickAddInput,
 } from "../schemas";
+import type { CopyrightPrefill } from "../ocr/parse-copyright";
 import { addBookAction } from "../server/actions";
 import { enrichEditionBackgroundAction } from "../server/detail-actions";
 import { type ShelfKeys, toShelfKeySets } from "../shelf-match";
@@ -33,6 +34,7 @@ type Step =
       candidate: BookCandidate | null;
       isbn?: string;
       title?: string;
+      copyright?: CopyrightPrefill;
     }
   | {
       name: "added";
@@ -218,6 +220,7 @@ export function AddBookFlow({
                 candidate,
                 isbn: prefill?.isbn,
                 title: prefill?.title,
+                copyright: prefill?.copyright,
               })
             }
           />
@@ -229,6 +232,7 @@ export function AddBookFlow({
             candidate={step.candidate}
             isbn={step.isbn}
             initialTitle={step.title}
+            prefill={step.copyright}
             defaultFormat={defaultFormat}
             onBack={() => setStep({ name: "find" })}
             onDone={(result, meta) => finishAdded(result, step.candidate, meta)}

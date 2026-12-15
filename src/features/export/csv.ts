@@ -20,6 +20,21 @@ export function toCsv(rows: Cell[][]): string {
 
 const list = (values: string[]) => (values.length ? values.join("; ") : null);
 
+function formatHighlightsCell(book: ExportBook): string | null {
+  if (!book.highlights.length) return null;
+  return book.highlights
+    .map((h) => {
+      const parts = [
+        h.location ? `[${h.location}]` : null,
+        h.text?.trim() || null,
+        h.note?.trim() ? `Note: ${h.note.trim()}` : null,
+      ].filter(Boolean);
+      return parts.join(" ");
+    })
+    .filter(Boolean)
+    .join(" | ");
+}
+
 /** The library as one spreadsheet: a row per book, a column per detail and per own field. */
 export function booksCsv(books: ExportBook[]): string {
   const fieldNames = [
@@ -58,6 +73,7 @@ export function booksCsv(books: ExportBook[]): string {
     "Reflection",
     "Description",
     "Added",
+    "Highlights",
     ...fieldNames.map((name) => `Field: ${name}`),
   ];
   const rows = books.map((book): Cell[] => {
@@ -96,6 +112,7 @@ export function booksCsv(books: ExportBook[]): string {
       read?.reflection ?? null,
       book.description,
       book.addedOn,
+      formatHighlightsCell(book),
       ...fieldNames.map((name) => fields.get(name) ?? null),
     ];
   });

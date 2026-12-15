@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Figtree, Fraunces } from "next/font/google";
+import { Figtree, Fraunces, Noto_Sans_Bengali } from "next/font/google";
 import { NextIntlClientProvider } from "next-intl";
 import { getLocale, getTranslations } from "next-intl/server";
 
@@ -19,6 +19,13 @@ const fraunces = Fraunces({
   variable: "--font-fraunces",
   subsets: ["latin"],
   axes: ["SOFT", "opsz"],
+});
+
+const notoSansBengali = Noto_Sans_Bengali({
+  variable: "--font-bengali",
+  subsets: ["bengali"],
+  weight: ["400", "500", "600", "700"],
+  display: "swap",
 });
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -60,7 +67,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
     <html
       lang={locale}
       data-scroll-behavior="smooth"
-      className={`dark ${figtree.variable} ${fraunces.variable} h-full antialiased`}
+      className={`dark ${figtree.variable} ${fraunces.variable} ${notoSansBengali.variable} h-full antialiased`}
     >
       <body className="flex min-h-full flex-col">
         {/* Scroll reveals start hidden until JS runs; without JS, show everything. */}

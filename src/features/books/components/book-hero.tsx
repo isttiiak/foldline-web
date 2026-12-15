@@ -1,7 +1,7 @@
 "use client";
 
 import { motion } from "motion/react";
-import { Pencil } from "lucide-react";
+import { Image as ImageIcon, Pencil } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
@@ -9,6 +9,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { libraryHref } from "@/features/library/query";
 import { MergeBookDialog } from "@/features/merge/components/merge-book-dialog";
+import { PhotocardDialog } from "@/features/photocards/components/photocard-dialog";
 import { springs } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
@@ -26,18 +27,23 @@ export function BookHero({
   edition,
   state,
   fraction,
+  rating = null,
+  finishedOn = null,
 }: {
   book: BookDetail;
   /** The edition being read (or the first one). */
   edition: BookEdition | null;
   state: ReadState | null;
   fraction: number | null;
+  rating?: number | null;
+  finishedOn?: string | null;
 }) {
   const t = useTranslations("BookDetail.hero");
   const tStates = useTranslations("AddBook.states");
   const tFormats = useTranslations("AddBook.formats");
   const languageName = useLanguageName();
   const [editing, setEditing] = useState(false);
+  const [sharingCard, setSharingCard] = useState(false);
   const [from, to] = coverColours(book.title);
   const primary =
     book.editions.find((e) => e.id === edition?.id) ?? book.editions[0];
@@ -179,6 +185,14 @@ export function BookHero({
               <Pencil className="size-4" aria-hidden />
               {t("edit")}
             </Button>
+            <Button
+              variant="outline"
+              className="h-10 gap-2 rounded-xl px-4"
+              onClick={() => setSharingCard(true)}
+            >
+              <ImageIcon className="size-4 text-amber" aria-hidden />
+              {t("shareCard")}
+            </Button>
             <MergeBookDialog
               workId={book.id}
               title={book.title}
@@ -189,6 +203,21 @@ export function BookHero({
         </div>
       </div>
       <WorkSheet book={book} open={editing} onOpenChange={setEditing} />
+      <PhotocardDialog
+        open={sharingCard}
+        onOpenChange={setSharingCard}
+        payload={{
+          kind: "book",
+          book: {
+            title: book.title,
+            titleRomanized: book.titleRomanized,
+            authors: book.authors,
+            coverUrl: cover,
+            rating,
+            finishedOn,
+          },
+        }}
+      />
     </section>
   );
 }

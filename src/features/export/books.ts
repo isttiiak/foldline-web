@@ -20,6 +20,17 @@ export type LibraryTables = {
   custom_statuses: Row<"custom_statuses">[];
   custom_fields: Row<"custom_fields">[];
   copies: Row<"copies">[];
+  highlights?: Row<"highlights">[];
+};
+
+export type ExportHighlight = {
+  kind: Row<"highlights">["kind"];
+  text: string | null;
+  note: string | null;
+  location: string | null;
+  tags: string[];
+  favourite: boolean;
+  createdOn: string;
 };
 
 export type ExportRead = {
@@ -69,6 +80,7 @@ export type ExportBook = {
   copies: string[];
   /** Field name to value, in the reader's field order. */
   fields: [string, string][];
+  highlights: ExportHighlight[];
   addedOn: string;
 };
 
@@ -107,6 +119,7 @@ export function buildBooks(tables: LibraryTables): ExportBook[] {
   const workTags = groupBy(tables.work_tags, (t) => t.work_id);
   const shelfItems = groupBy(tables.shelf_items, (s) => s.work_id);
   const copies = groupBy(tables.copies, (c) => c.work_id);
+  const highlights = groupBy(tables.highlights ?? [], (h) => h.work_id);
 
   const toRead = (read: Row<"reads">): ExportRead => {
     const entries = [...(progress.get(read.id) ?? [])].sort((a, b) =>
@@ -201,6 +214,17 @@ export function buildBooks(tables: LibraryTables): ExportBook[] {
           const value = fieldValue(values[field.id]);
           return value === null ? [] : [[field.name, value]];
         }),
+        highlights: [...(highlights.get(work.id) ?? [])]
+          .sort((a, b) => a.created_at.localeCompare(b.created_at))
+          .map((h) => ({
+            kind: h.kind,
+            text: h.text,
+            note: h.note,
+            location: h.location,
+            tags: h.tags,
+            favourite: h.favourite,
+            createdOn: h.created_at.slice(0, 10),
+          })),
         addedOn: work.created_at.slice(0, 10),
       };
     });

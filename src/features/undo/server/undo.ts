@@ -190,6 +190,15 @@ async function undoMergeWorks(
         supabase.from("copies").update({ work_id: dropId }).in("id", ids),
       ),
     () =>
+      p.highlightIds.length
+        ? forEachChunk(p.highlightIds, IN_CHUNK_SIZE, (ids) =>
+            supabase
+              .from("highlights")
+              .update({ work_id: dropId })
+              .in("id", ids),
+          )
+        : none(),
+    () =>
       p.tags.length
         ? supabase.from("work_tags").upsert(
             p.tags.map((tag_id) => ({ work_id: dropId, tag_id })),

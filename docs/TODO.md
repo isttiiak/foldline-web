@@ -31,24 +31,24 @@ This queue overrides the `docs/ROADMAP.md` order. How to work:
        query variants for Open Library). Test with real titles (adarsha/adarsh/আদর্শ,
        productive/প্রোডাক্টিভ). (Shared Bengali catalogue + admin panel: DEFERRED to its own
        research session.)
-4. [ ] Highlights & notes hub: `highlights` table (+ pgTAP RLS test), add by hand on the book page
+4. [x] Highlights & notes hub (done 2026-12-15, migration 0014): `highlights` table (+ pgTAP RLS test), add by hand on the book page
        (quote, page/location, note, tags), `/app/highlights` with search and filters, in
        JSON/CSV/Markdown exports. (Kindle import: DEFERRED.)
-5. [ ] Private year-end letter: warm summary of a year (books, pages, formats, reflections,
-       favourite highlights), shown in the app and downloadable as Markdown. Private only.
-6. [ ] ISBN barcode scan on `/app/add`: `BarcodeDetector` + free polyfill, camera permission asked
+5. [x] Private year-end letter (done 2026-12-15): warm summary of a year (books, pages, formats, reflections,
+       favourite highlights), shown in the app at `/app/stats/letter` and downloadable as Markdown. Private only.
+6. [x] ISBN barcode scan on `/app/add` (done 2026-12-15): `BarcodeDetector` + free polyfill, camera permission asked
        only on tap, falls back to typing.
-7. [ ] Scan the copyright page: photo → in-browser OCR (Tesseract.js, eng + ben models, loaded
-       only when used) → parse ISBN, title, authors, publisher, year → prefill the form from item
+7. [x] Scan the copyright page (done 2026-12-15): photo -> in-browser OCR (Tesseract.js, eng + ben models, loaded
+       only when used) -> parse ISBN, title, authors, publisher, year -> prefill the form from item
        2 for the reader to correct. No paid vision API.
-8. [ ] Photocards: shareable images, not public links. (a) Book card: cover, title, author,
+8. [x] Photocards (done 2026-12-15): shareable images, not public links. (a) Book card: cover, title, author,
        optional rating/finish date. (b) Quote card: a line from a highlight (item 4) with book and
-       author. Several designed styles each (warm gradients, no violet), Bangla font (Noto Sans
-       Bengali or Hind Siliguri) so Bengali text renders. Download PNG + Web Share API. Nothing
+       author. Several designed styles each (warm gradients, no violet), Bangla font (`Noto Sans
+ Bengali`) so Bengali text renders. Download PNG + Web Share API. Nothing
        leaves the device unless the reader shares.
-9. [ ] Rules engine: user-made rules (e.g. "when I finish a book tagged X, put it on shelf Y"),
-       `automation_rules` table + pg_cron nightly evaluator (Supabase free), logic in TypeScript
-       where possible. No notifications.
+9. [x] Rules engine (done 2026-12-15, migration 0015): user-made rules (e.g. "when I finish a book tagged X, put it on shelf Y"),
+       `automation_rules` table + `/api/cron/rules` reconciler, logic in TypeScript
+       (`src/features/automation/`). No notifications.
 
 ## Owner (needs your accounts or keys)
 
@@ -237,7 +237,15 @@ confirmation screen, a persisted Grid / Compact List layout toggle on `/app`, `?
 filtering sorted by `series_position` with a clickable series link on `/app/books/[id]`, and smart default
 edition format from `profiles.preferred_formats[0]` on `/app/add`.
 
-Next: queue item 3, Bengali books part 2 (Bengali-aware search). Also search `title_romanized` there.
+Done on 2026-12-15: Priority Queue items #4 through #9 (migrations `0014_highlights.sql` and `0015_automation_rules.sql`, pending SQL Editor run on dev/prod; all reads fail soft on `PGRST205`):
+
+- Highlights & notes hub (`src/features/highlights/`, `/app/highlights`, `/app/books/[id]`): quotes, notes, bookmarks, locations, tags, favourites, Bengali-aware search/filters, and inclusion in JSON, CSV, and Markdown exports (and book merge).
+- Private year-end letter (`src/features/letter/`, `/app/stats/letter`): private year summary with books, pages, listening time, formats, languages, reflections, and highlights, plus clean Markdown download.
+- ISBN barcode scan (`src/features/books/scan/`) & copyright-page OCR (`src/features/books/ocr/`) on `/app/add`: camera permission asked only on tap via `BarcodeDetector` + `barcode-detector/ponyfill`, and lazy-loaded `tesseract.js` (`eng+ben`) parsing into the add-by-hand form.
+- Shareable Photocards (`src/features/photocards/`): client-side 1080x1350 PNG book cards and quote cards in four warm Foldline styles with `Noto Sans Bengali`, Download PNG, and Web Share API.
+- Rules engine (`src/features/automation/`, `/app/shelves` "Quiet rules", `/api/cron/rules`): user-created shelf/tag rules evaluated in TypeScript on read state changes, tagging, book creation, and on-demand reconciliation.
+
+Next: apply `0014_highlights.sql` and `0015_automation_rules.sql` on dev and prod, then review deferred items in `docs/ROADMAP.md` (Kindle `My Clippings.txt` import, resurfacing, shared Bengali catalogue).
 
 Next: the first unchecked item in "Priority queue" at the top of this file. After 1.0, a breaking change
 to exported data, the API or tokens needs a major version.
