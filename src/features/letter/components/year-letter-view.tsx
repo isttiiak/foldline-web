@@ -296,7 +296,7 @@ export function YearLetterView({ letter }: { letter: YearLetter }) {
               <section className="flex flex-col gap-4">
                 <h2 className="flex items-center gap-2 text-xl font-semibold">
                   <Quote className="size-5 text-teal" aria-hidden />
-                  {t("highlightsTitle")}
+                  {t("highlightsTitle", { year: letter.year })}
                 </h2>
                 <ul className="flex flex-col gap-4">
                   {letter.highlights.slice(0, 12).map((item) => (

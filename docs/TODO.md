@@ -237,7 +237,7 @@ confirmation screen, a persisted Grid / Compact List layout toggle on `/app`, `?
 filtering sorted by `series_position` with a clickable series link on `/app/books/[id]`, and smart default
 edition format from `profiles.preferred_formats[0]` on `/app/add`.
 
-Done on 2026-12-15: Priority Queue items #4 through #9 (migrations `0014_highlights.sql` and `0015_automation_rules.sql`, pending SQL Editor run on dev/prod; all reads fail soft on `PGRST205`):
+Done on 2026-12-15: Priority Queue items #4 through #9 (migrations `0014_highlights.sql` and `0015_automation_rules.sql` applied on dev and prod):
 
 - Highlights & notes hub (`src/features/highlights/`, `/app/highlights`, `/app/books/[id]`): quotes, notes, bookmarks, locations, tags, favourites, Bengali-aware search/filters, and inclusion in JSON, CSV, and Markdown exports (and book merge).
 - Private year-end letter (`src/features/letter/`, `/app/stats/letter`): private year summary with books, pages, listening time, formats, languages, reflections, and highlights, plus clean Markdown download.

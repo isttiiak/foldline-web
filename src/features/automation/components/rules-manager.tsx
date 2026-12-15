@@ -65,6 +65,21 @@ export function RulesManager({
   );
   const [targetTagId, setTargetTagId] = useState(tags[0]?.id ?? "");
 
+  const effectiveActionType: RuleActionType =
+    actionType === "add_tag" && tags.length === 0 && manualShelves.length > 0
+      ? "add_to_shelf"
+      : actionType !== "add_tag" &&
+          manualShelves.length === 0 &&
+          tags.length > 0
+        ? "add_tag"
+        : actionType;
+  const effectiveShelfId = manualShelves.some((s) => s.id === targetShelfId)
+    ? targetShelfId
+    : (manualShelves[0]?.id ?? "");
+  const effectiveTagId = tags.some((tag) => tag.id === targetTagId)
+    ? targetTagId
+    : (tags[0]?.id ?? "");
+
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -88,11 +103,11 @@ export function RulesManager({
   }
 
   function buildAction(): RuleAction | null {
-    if (actionType === "add_tag") {
-      return targetTagId ? { type: "add_tag", tagId: targetTagId } : null;
+    if (effectiveActionType === "add_tag") {
+      return effectiveTagId ? { type: "add_tag", tagId: effectiveTagId } : null;
     }
-    if (!targetShelfId) return null;
-    return { type: actionType, shelfId: targetShelfId };
+    if (!effectiveShelfId) return null;
+    return { type: effectiveActionType, shelfId: effectiveShelfId };
   }
 
   function handleSubmit(event: React.FormEvent) {
@@ -323,7 +338,7 @@ export function RulesManager({
             <Field id={`${id}-action`} label={t("form.action")}>
               <select
                 id={`${id}-action`}
-                value={actionType}
+                value={effectiveActionType}
                 onChange={(e) =>
                   setActionType(e.target.value as RuleActionType)
                 }
@@ -343,11 +358,11 @@ export function RulesManager({
               </select>
             </Field>
 
-            {actionType === "add_tag" ? (
+            {effectiveActionType === "add_tag" ? (
               <Field id={`${id}-target-tag`} label={t("form.targetTag")}>
                 <select
                   id={`${id}-target-tag`}
-                  value={targetTagId}
+                  value={effectiveTagId}
                   onChange={(e) => setTargetTagId(e.target.value)}
                   className={cn(fieldClass, "h-11")}
                 >
@@ -362,7 +377,7 @@ export function RulesManager({
               <Field id={`${id}-target-shelf`} label={t("form.targetShelf")}>
                 <select
                   id={`${id}-target-shelf`}
-                  value={targetShelfId}
+                  value={effectiveShelfId}
                   onChange={(e) => setTargetShelfId(e.target.value)}
                   className={cn(fieldClass, "h-11")}
                 >
