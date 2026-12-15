@@ -179,6 +179,39 @@ Smarter book search (including Bengali titles), stronger security, and fixes for
 - `0013_security_hardening.sql`: size and shape constraints on `profiles`, `works`, `editions` and
   `authors`, plus revoking write grants from `anon` on `profiles`. Applied on dev and prod.
 
+## v1.4.0 (2026-12-15)
+
+Highlights, private year-end letters, in-browser scanning, shareable photocards, and quiet rules.
+
+### Added
+
+- Highlights & notes hub: save quotes, personal notes, bookmarks, locations, tags, and favourites on
+  any book page, browse and search them on `/app/highlights` with Bengali-aware phonetic matching
+  and filters, and include them in JSON, CSV, and Markdown exports and book merges.
+- Private year-end letter (`/app/stats/letter`): a calm, streak-free summary of a reading year
+  (books finished, pages, listening time, formats, languages, reflections, and highlights) with
+  standalone Markdown export.
+- ISBN barcode scan on `/app/add`: native `BarcodeDetector` with on-demand in-browser WASM
+  fallback, requesting camera permission only on tap and falling back gracefully to typing.
+- Copyright-page OCR on `/app/add`: lazy-loaded in-browser `tesseract.js` (`eng` + `ben` models)
+  that extracts ISBN (including Bengali digits), title, authors, publisher, year, edition statement,
+  and language straight into the add-by-hand form.
+- Client-side shareable photocards: 1080x1350 PNG book cards and quote cards in four warm Foldline
+  styles with `Noto Sans Bengali`, Download PNG, and Web Share API.
+- Quiet automation rules on `/app/shelves`: user-defined rules (e.g. putting finished or tagged
+  books onto a manual shelf or adding tags) evaluated in TypeScript on book and read changes,
+  on-demand reconciliation, and `/api/cron/rules`.
+- Shelf & add-flow polish: quick progress logging on Reading cards, richer search result cards with
+  "On your shelf" badges and one-tap Quick add, Grid / Compact List view toggle, `?series=`
+  library filtering, and preferred edition format defaults.
+
+### Database migrations
+
+- `0014_highlights.sql`: `highlights` table and `highlight_kind` enum with RLS and composite
+  foreign keys. Applied on dev and prod.
+- `0015_automation_rules.sql`: `automation_rules` table with RLS and size bounds. Applied on dev
+  and prod.
+
 ## v0.10.0 (2026-10-15)
 
 A calm reading rhythm, and your library arranged your way.
