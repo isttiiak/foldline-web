@@ -105,35 +105,41 @@ export async function mergeWorksAction(input: unknown): Promise<MergeResult> {
   }
   if (!keep.data || !drop.data) return { status: "error", reason: "notFound" };
 
-  const [credits, tags, shelves, editions, reads, copies] = await Promise.all([
-    supabase
-      .from("work_authors")
-      .select("work_id, author_id, role, position")
-      .in("work_id", [keepId, dropId]),
-    supabase
-      .from("work_tags")
-      .select("work_id, tag_id")
-      .in("work_id", [keepId, dropId]),
-    supabase
-      .from("shelf_items")
-      .select("work_id, shelf_id")
-      .in("work_id", [keepId, dropId]),
-    supabase.from("editions").select("id").eq("work_id", dropId),
-    supabase
-      .from("reads")
-      .select("id")
-      .eq("work_id", dropId)
-      .is("edition_id", null),
-    supabase
-      .from("copies")
-      .select("id")
-      .eq("work_id", dropId)
-      .is("edition_id", null),
-  ]);
+  const [credits, tags, shelves, editions, reads, copies, highlights] =
+    await Promise.all([
+      supabase
+        .from("work_authors")
+        .select("work_id, author_id, role, position")
+        .in("work_id", [keepId, dropId]),
+      supabase
+        .from("work_tags")
+        .select("work_id, tag_id")
+        .in("work_id", [keepId, dropId]),
+      supabase
+        .from("shelf_items")
+        .select("work_id, shelf_id")
+        .in("work_id", [keepId, dropId]),
+      supabase.from("editions").select("id").eq("work_id", dropId),
+      supabase
+        .from("reads")
+        .select("id")
+        .eq("work_id", dropId)
+        .is("edition_id", null),
+      supabase
+        .from("copies")
+        .select("id")
+        .eq("work_id", dropId)
+        .is("edition_id", null),
+      supabase.from("highlights").select("id").eq("work_id", dropId),
+    ]);
   const readError = [credits, tags, shelves, editions, reads, copies].find(
     (result) => result.error,
   )?.error;
   if (readError) return failed("links read", readError.message);
+  if (highlights.error && highlights.error.code !== "PGRST205") {
+    return failed("highlights read", highlights.error.message);
+  }
+  const highlightIds = highlights.error ? [] : ids(highlights.data);
 
   const keptCredits = credits.data!.filter((c) => c.work_id === keepId);
   const droppedCredits = credits.data!.filter((c) => c.work_id === dropId);
@@ -191,6 +197,7 @@ export async function mergeWorksAction(input: unknown): Promise<MergeResult> {
     editionIds: ids(editions.data),
     readIds: ids(reads.data),
     copyIds: ids(copies.data),
+    highlightIds,
   };
   const undo = await recordUndo(
     supabase,
@@ -211,6 +218,13 @@ export async function mergeWorksAction(input: unknown): Promise<MergeResult> {
       supabase.from("reads").update({ work_id: keepId }).eq("work_id", dropId),
     () =>
       supabase.from("copies").update({ work_id: keepId }).eq("work_id", dropId),
+    () =>
+      highlightIds.length
+        ? supabase
+            .from("highlights")
+            .update({ work_id: keepId })
+            .eq("work_id", dropId)
+        : Promise.resolve({ error: null }),
     () =>
       addedCredits.length
         ? supabase

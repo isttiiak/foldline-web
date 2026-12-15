@@ -47,6 +47,42 @@ export type Database = {
         };
         Relationships: [];
       };
+      automation_rules: {
+        Row: {
+          action: Json;
+          conditions: Json;
+          created_at: string;
+          enabled: boolean;
+          id: string;
+          name: string;
+          trigger: string;
+          updated_at: string;
+          user_id: string;
+        };
+        Insert: {
+          action: Json;
+          conditions?: Json;
+          created_at?: string;
+          enabled?: boolean;
+          id?: string;
+          name: string;
+          trigger: string;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Update: {
+          action?: Json;
+          conditions?: Json;
+          created_at?: string;
+          enabled?: boolean;
+          id?: string;
+          name?: string;
+          trigger?: string;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
       copies: {
         Row: {
           acquired_on: string | null;
@@ -240,6 +276,72 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "editions_work_id_user_id_fkey";
+            columns: ["work_id", "user_id"];
+            isOneToOne: false;
+            referencedRelation: "works";
+            referencedColumns: ["id", "user_id"];
+          },
+        ];
+      };
+      highlights: {
+        Row: {
+          created_at: string;
+          favourite: boolean;
+          id: string;
+          kind: Database["public"]["Enums"]["highlight_kind"];
+          location: string | null;
+          note: string | null;
+          read_id: string | null;
+          source: string;
+          source_hash: string | null;
+          tags: string[];
+          text: string | null;
+          updated_at: string;
+          user_id: string;
+          work_id: string;
+        };
+        Insert: {
+          created_at?: string;
+          favourite?: boolean;
+          id?: string;
+          kind?: Database["public"]["Enums"]["highlight_kind"];
+          location?: string | null;
+          note?: string | null;
+          read_id?: string | null;
+          source?: string;
+          source_hash?: string | null;
+          tags?: string[];
+          text?: string | null;
+          updated_at?: string;
+          user_id?: string;
+          work_id: string;
+        };
+        Update: {
+          created_at?: string;
+          favourite?: boolean;
+          id?: string;
+          kind?: Database["public"]["Enums"]["highlight_kind"];
+          location?: string | null;
+          note?: string | null;
+          read_id?: string | null;
+          source?: string;
+          source_hash?: string | null;
+          tags?: string[];
+          text?: string | null;
+          updated_at?: string;
+          user_id?: string;
+          work_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "highlights_read_id_user_id_fkey";
+            columns: ["read_id", "user_id"];
+            isOneToOne: false;
+            referencedRelation: "reads";
+            referencedColumns: ["id", "user_id"];
+          },
+          {
+            foreignKeyName: "highlights_work_id_user_id_fkey";
             columns: ["work_id", "user_id"];
             isOneToOne: false;
             referencedRelation: "works";
@@ -838,6 +940,7 @@ export type Database = {
         | "other";
       goal_metric: "books" | "pages";
       goal_period: "year" | "month" | "custom";
+      highlight_kind: "highlight" | "note" | "bookmark";
       loan_direction: "lent" | "borrowed";
       progress_source:
         | "manual"
@@ -893,6 +996,7 @@ export const Constants = {
       edition_format: ["paperback", "hardcover", "ebook", "audiobook", "other"],
       goal_metric: ["books", "pages"],
       goal_period: ["year", "month", "custom"],
+      highlight_kind: ["highlight", "note", "bookmark"],
       loan_direction: ["lent", "borrowed"],
       progress_source: ["manual", "koreader", "kindle", "import", "audiobookshelf"],
       progress_unit: ["pages", "percent", "location", "minutes", "chapter"],

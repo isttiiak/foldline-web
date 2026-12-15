@@ -256,7 +256,7 @@ test.describe("richer search cards, on-shelf badge, quick add, open book, and pr
               pageCount: 245,
               language: "en",
               isbn10: null,
-              isbn13: "9781635575637",
+              isbn13: "9780000000125",
               coverUrl: null,
             },
           ],

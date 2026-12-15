@@ -141,6 +141,8 @@ test("every app page fits an iPhone SE screen", async ({ page }) => {
 
   for (const path of [
     "stats",
+    "stats/letter",
+    "highlights",
     "shelves",
     "goals",
     "profile",
@@ -148,7 +150,7 @@ test("every app page fits an iPhone SE screen", async ({ page }) => {
     "import",
   ]) {
     await page.goto(`/app/${path}`);
-    await fits(page, path);
+    await fits(page, path.replace("/", "-"));
   }
   await page.goto("/app/goals");
   const add = page.getByRole("button", { name: /goal/i }).first();

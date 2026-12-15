@@ -17,6 +17,7 @@ import { CoverPicker } from "@/features/covers/cover-picker";
 import { type CoverDesign, randomDesign } from "@/features/covers/designs";
 import { toIsbn13 } from "@/features/metadata/isbn";
 import type { BookCandidate } from "@/features/metadata/types";
+import type { CopyrightPrefill } from "../ocr/parse-copyright";
 import { localToday as today } from "@/lib/dates";
 import { resizeCover } from "@/lib/images";
 import { parseCount } from "@/lib/text";
@@ -59,6 +60,7 @@ export function BookForm({
   candidate,
   isbn,
   initialTitle,
+  prefill,
   defaultFormat = "paperback",
   onBack,
   onDone,
@@ -68,6 +70,8 @@ export function BookForm({
   isbn?: string;
   /** A search query the reader typed before switching to "Add by hand". */
   initialTitle?: string;
+  /** Fields scanned from a copyright page. */
+  prefill?: CopyrightPrefill;
   /** Initial edition format, e.g. from profiles.preferred_formats[0]. */
   defaultFormat?: EditionFormat;
   onBack: () => void;
@@ -81,7 +85,13 @@ export function BookForm({
   const tStates = useTranslations("AddBook.states");
   const id = useId();
   const tCovers = useTranslations("Covers");
-  const initial = formValuesFrom(candidate, isbn, initialTitle, defaultFormat);
+  const initial = formValuesFrom(
+    candidate,
+    isbn,
+    initialTitle,
+    defaultFormat,
+    prefill,
+  );
 
   const [authors, setAuthors] = useState<string[]>(initial.authors);
   const [translators, setTranslators] = useState<string[]>(initial.translators);
@@ -457,6 +467,7 @@ export function BookForm({
                   id={`${id}-edition`}
                   name="editionStatement"
                   maxLength={BOOK_LIMITS.editionStatement}
+                  defaultValue={initial.editionStatement}
                   placeholder={t("editionStatementPlaceholder")}
                   className={cn(fieldClass, "h-11")}
                 />

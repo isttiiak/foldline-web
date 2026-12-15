@@ -65,6 +65,7 @@ export const mergeWorksPayloadSchema = z.object({
   editionIds: ids,
   readIds: ids,
   copyIds: ids,
+  highlightIds: ids.default([]),
 });
 export type MergeWorksPayload = z.infer<typeof mergeWorksPayloadSchema>;
 

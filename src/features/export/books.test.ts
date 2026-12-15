@@ -143,6 +143,22 @@ function tables(): LibraryTables {
       },
     ],
     copies: [],
+    highlights: [
+      {
+        ...base,
+        id: "h1",
+        work_id: "w1",
+        read_id: "r1",
+        kind: "highlight",
+        text: "Manush boroi kacher.",
+        note: "A line I keep coming back to.",
+        location: "p. 18",
+        tags: ["memory"],
+        favourite: true,
+        source: "manual",
+        source_hash: null,
+      },
+    ],
   } as unknown as LibraryTables;
 }
 
@@ -157,6 +173,7 @@ const labels: MarkdownLabels = {
   by: (a) => `by ${a}`,
   reads: "Reads",
   about: "About",
+  highlights: "Highlights",
   fields: "Your fields",
   copies: "Copies",
   stars: (s) => `${s} of 5 stars`,
@@ -239,18 +256,25 @@ describe("markdown", () => {
       "- Finished · 2025-01-01 to 2025-02-01 · 4.5 of 5 stars · 1 entries",
     );
     expect(note).toContain("> Warm.\n> Kind.");
+    expect(note).toContain("## Highlights");
+    expect(note).toContain("> Manush boroi kacher.");
+    expect(note).toContain("A line I keep coming back to.");
     expect(note).toContain("- **Signed:** yes");
   });
 
-  it("zips an index and one note per book", () => {
+  it("zips an index, highlights overview, and one note per book", () => {
     const files = unzipSync(
       booksMarkdownZip(buildBooks(tables()), "2026-10-17", labels),
     );
     expect(Object.keys(files).sort()).toEqual([
       "books/hyperlink-x.md",
       "books/আদর্শ-হিন্দু-হোটেল.md",
+      "highlights.md",
       "index.md",
     ]);
     expect(strFromU8(files["index.md"]!)).toContain("Exported on 2026-10-17.");
+    expect(strFromU8(files["highlights.md"]!)).toContain(
+      "Manush boroi kacher.",
+    );
   });
 });

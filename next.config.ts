@@ -34,12 +34,12 @@ function buildCsp(isDev: boolean, extraConnectOrigins: string[] = []): string {
 
   return [
     "default-src 'self'",
-    `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}`,
+    `script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'${isDev ? " 'unsafe-eval'" : ""}`,
     "style-src 'self' 'unsafe-inline'",
     `img-src ${imgSources}`,
     "font-src 'self'",
     `connect-src ${connectSources}`,
-    "worker-src 'self'",
+    "worker-src 'self' blob:",
     "object-src 'none'",
     "base-uri 'self'",
     `form-action ${formSources}`,
@@ -61,9 +61,16 @@ const nextConfig: NextConfig = {
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
           {
             key: "Permissions-Policy",
-            value: "camera=(), microphone=(), geolocation=()",
+            value: "camera=(self), microphone=(), geolocation=()",
           },
-          { key: "Content-Security-Policy", value: buildCsp(isDev) },
+          {
+            key: "Content-Security-Policy",
+            value: buildCsp(isDev, [
+              "https://cdn.jsdelivr.net",
+              "https://fastly.jsdelivr.net",
+              "https://tessdata.projectnaptha.com",
+            ]),
+          },
         ],
       },
       {

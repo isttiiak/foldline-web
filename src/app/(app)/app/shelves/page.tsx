@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 
+import { RulesManager } from "@/features/automation/components/rules-manager";
+import { getAutomationRules } from "@/features/automation/server/queries";
 import { OpenLoans } from "@/features/copies/components/open-loans";
 import { getOpenLoans } from "@/features/copies/server/queries";
 import { getCustomStatuses } from "@/features/custom/server/queries";
@@ -19,13 +21,16 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function ShelvesPage() {
   const t = await getTranslations("Organise");
-  const [shelves, tags, statuses, loans, duplicates] = await Promise.all([
-    getShelves(),
-    getTags(),
-    getCustomStatuses(),
-    getOpenLoans(),
-    getDuplicateSets(),
-  ]);
+  const [shelves, tags, statuses, loans, duplicates, rules] = await Promise.all(
+    [
+      getShelves(),
+      getTags(),
+      getCustomStatuses(),
+      getOpenLoans(),
+      getDuplicateSets(),
+      getAutomationRules(),
+    ],
+  );
 
   return (
     <div className="flex flex-1 flex-col gap-8">
@@ -37,6 +42,7 @@ export default async function ShelvesPage() {
       </div>
       <ShelvesList shelves={shelves} tags={tags} statuses={statuses} />
       <TagsManager tags={tags} />
+      <RulesManager rules={rules} shelves={shelves} tags={tags} />
       <OpenLoans loans={loans} />
       <DuplicatesCard sets={duplicates} />
     </div>

@@ -9,6 +9,7 @@ import {
   Flag,
   Library,
   ListChecks,
+  Quote,
   Settings,
   UserRound,
   type LucideIcon,
@@ -41,6 +42,7 @@ type Destination = { key: string; href: string; icon: LucideIcon };
 const DESTINATIONS: Destination[] = [
   { key: "add", href: "/app/add", icon: BookPlus },
   { key: "library", href: "/app", icon: Library },
+  { key: "highlights", href: "/app/highlights", icon: Quote },
   { key: "stats", href: "/app/stats", icon: BarChart3 },
   { key: "goals", href: "/app/goals", icon: Flag },
   { key: "profile", href: "/app/profile", icon: UserRound },
@@ -158,6 +160,7 @@ export function CommandPalette({
                               place: tNav(
                                 key as
                                   | "library"
+                                  | "highlights"
                                   | "stats"
                                   | "goals"
                                   | "profile"

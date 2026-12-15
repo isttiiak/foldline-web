@@ -3,6 +3,7 @@ import { z } from "zod";
 import { COVER_DESIGNS, type CoverDesign } from "@/features/covers/designs";
 import { toIsbn13 } from "@/features/metadata/isbn";
 import type { BookCandidate } from "@/features/metadata/types";
+import type { CopyrightPrefill } from "./ocr/parse-copyright";
 import { Constants } from "@/lib/supabase/database.types";
 import { toAsciiDigits, uniqueNames } from "@/lib/text";
 
@@ -183,7 +184,7 @@ export function readDates(state: ReadState, date: string | undefined) {
   }
 }
 
-/** A provider candidate as initial form values. */
+/** A provider candidate or scanned copyright page as initial form values. */
 export function formValuesFrom(
   candidate: BookCandidate | null,
   /** An ISBN the reader typed that no catalogue knew. */
@@ -192,23 +193,25 @@ export function formValuesFrom(
   typedTitle = "",
   /** Initial edition format, e.g. from the reader's preferred formats. */
   defaultFormat: EditionFormat = "paperback",
+  /** Details scanned from a book's copyright or title page. */
+  prefill?: CopyrightPrefill,
 ) {
   return {
-    title: candidate?.title ?? typedTitle,
+    title: candidate?.title ?? prefill?.title ?? typedTitle,
     titleRomanized: "",
     subtitle: candidate?.subtitle ?? "",
-    authors: candidate?.authors ?? [],
+    authors: candidate?.authors ?? prefill?.authors ?? [],
     translators: [] as string[],
     originalTitle: "",
     originalLanguage: "",
     format: defaultFormat,
     pageCount: candidate?.pageCount ?? null,
     durationMinutes: null as number | null,
-    publisher: candidate?.publisher ?? "",
-    editionStatement: "",
-    publishedDate: candidate?.publishedDate ?? "",
-    language: candidate?.language ?? "",
-    isbn: candidate?.isbn13 ?? candidate?.isbn10 ?? typedIsbn,
+    publisher: candidate?.publisher ?? prefill?.publisher ?? "",
+    editionStatement: prefill?.editionStatement ?? "",
+    publishedDate: candidate?.publishedDate ?? prefill?.publishedDate ?? "",
+    language: candidate?.language ?? prefill?.language ?? "",
+    isbn: candidate?.isbn13 ?? candidate?.isbn10 ?? prefill?.isbn ?? typedIsbn,
     boughtFrom: "",
     description: candidate?.description ?? "",
   };

@@ -27,6 +27,8 @@ export const EXPORTED_TABLES = [
   "custom_fields",
   "copies",
   "loans",
+  "highlights",
+  "automation_rules",
   "undo_entries",
 ] as const satisfies TableName[];
 

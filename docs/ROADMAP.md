@@ -81,30 +81,31 @@ hosted "free tier" AI APIs (e.g. Groq): they rate-limit, and some train on what 
 
 ## Phase 7: Reflection
 
-- [ ] Highlights & notes hub (`highlights` table; add by hand on the book page; `/app/highlights`
+- [x] Highlights & notes hub (`highlights` table; add by hand on the book page; `/app/highlights`
       with search and filters; in every export)
 - [ ] Kindle `My Clippings.txt` import (locale-aware, revision merging, hash dedupe). Moved here from
       Phase 6 so the hub does not fill only by typing
 - [ ] Pull-based resurfacing page (opt-in, opened by the reader, never a notification)
-- [ ] Private year-end letter (Markdown export)
+- [x] Private year-end letter (Markdown export)
 
 ## Phase 8: Sharing & AI (opt-in)
 
-- [ ] ISBN barcode scan (`BarcodeDetector` with a free polyfill)
-- [ ] Scan a book: photograph its information (copyright) page; in-browser OCR (e.g. Tesseract.js,
+- [x] ISBN barcode scan (`BarcodeDetector` with a free polyfill)
+- [x] Scan a book: photograph its information (copyright) page; in-browser OCR (e.g. Tesseract.js,
       with a Bangla model) fills in title, authors, publisher, ISBN and year. Many local editions have
       no barcode and are missing from Open Library and Google Books. Deferred from Phase 2 (owner,
       2026-10-01); no paid vision API
 - [ ] Opt-in shared catalogue for books the providers lack (mainly Bengali): a reader may share only
       a hand-added book's bibliographic details (never reading data), so the next reader finds it by
       ISBN. Off by default, explained in plain words
-- [ ] Opt-in share cards (finished book, year summary) as unlisted links the user can revoke
+- [x] Client-side shareable photocards (book card and quote card PNGs with Download + Web Share API;
+      public unlisted share links remain deferred)
 - [ ] AI features (opt-in, explain what data they use), on-device only (browser built-in AI or a small
       in-browser model): e.g. smart summaries. Recommendations from your own library can start without AI
 
 ## Phase 6: Automation
 
-- [ ] Rules engine (automation_rules + pg_cron nightly evaluator)
+- [x] Rules engine (`automation_rules` + TypeScript evaluator + `/api/cron/rules` reconciler)
 - [ ] Personal API tokens + webhooks
 - [ ] KOReader sync server endpoints + document-hash to edition linking UI. Deferred by the owner
       (2026-10-17): not planned for now

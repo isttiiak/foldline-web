@@ -39,6 +39,7 @@ async function markdownLabels(): Promise<MarkdownLabels> {
     by: (authors) => t("by", { authors }),
     reads: t("reads"),
     about: t("about"),
+    highlights: t("highlights"),
     fields: t("fields"),
     copies: t("copies"),
     stars: (stars) => t("stars", { stars }),

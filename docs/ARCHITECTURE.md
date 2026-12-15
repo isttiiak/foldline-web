@@ -16,15 +16,16 @@
 src/
   app/
     (marketing)/            landing, about, privacy
-    (app)/app/              library, book/[id], shelves, highlights, settings, import
+    (app)/app/              library, book/[id], shelves, highlights, stats/letter, settings, import
     api/
-      kosync/               KOReader sync protocol endpoints (Phase 6)
+      cron/                 keepalive, rules reconciliation
       metadata/             search + enrich proxy
+      progress/             offline progress batch sync
   features/
-    library/ books/ reads/ progress/ shelves/ tags/ highlights/
-    metadata/providers/{openlibrary,googlebooks,hardcover}.ts
-    importers/{goodreads,storygraph,kindle-clippings}.ts
-    automation/ kosync/ export/
+    library/ books/ reads/ progress/ shelves/ tags/ highlights/ letter/
+    photocards/ metadata/providers/{openlibrary,googlebooks}.ts
+    importers/{goodreads,storygraph}.ts
+    automation/ export/
   components/ui/            shadcn components
   lib/
     supabase/{client.ts,server.ts,admin.ts,database.types.ts}
@@ -130,14 +131,37 @@ cascade`), its edition-less reads and copies, credits, tags and shelves to the k
   `mergeEditionsAction` repoints reads and copies, deletes the dropped edition, then fills gaps (so an ISBN
   can move). Each writes its undo snapshot first and rolls back from it if a write fails.
 
+### Highlights, year-end letter, scanning, photocards & rules (migrations 0014-0015)
+
+- `highlights` (`0014_highlights.sql`): `work_id`, optional `read_id` (set null on read delete),
+  `kind` (`'highlight'|'note'|'bookmark'`), `text`, `note`, `location`, `tags text[]`,
+  `favourite boolean`, `source`, `source_hash` (`unique(user_id, source_hash)` where not null).
+  Added/edited on `/app/books/[id]`, searched with Bengali-aware phonetic matching on
+  `/app/highlights`, included in JSON/CSV/Markdown exports and work merges. Reads fail soft on
+  `PGRST205` until migration `0014` is applied.
+- Private year-end letter (`/app/stats/letter`, `src/features/letter/`): `computeYearLetter`
+  summarizes a selected year (books finished, pages, listening minutes, formats, languages,
+  reflections, highlights) and exports a standalone Markdown file (`foldline-letter-<year>.md`).
+  Respects `profiles.settings.hide_stats`.
+- In-browser scanning (`/app/add`):
+  - ISBN barcode (`src/features/books/scan/`): `BarcodeDetector` with lazy-loaded
+    `barcode-detector/ponyfill`; camera permission requested only on tap.
+  - Copyright-page OCR (`src/features/books/ocr/`): lazy-loaded `tesseract.js` (`eng+ben`)
+    extracts ISBN (including Bengali digits), title, authors, publisher, year, edition statement,
+    and language directly into `BookForm` for review.
+- Photocards (`src/features/photocards/`): client-side 1080x1350 `<canvas>` PNG rendering for
+  Book Cards and Quote Cards across four warm palettes (`sunrise`, `meadow`, `ember`, `parchment`)
+  with `Noto Sans Bengali`, Download PNG, and Web Share API (`navigator.share`).
+- Rules engine (`0015_automation_rules.sql`, `src/features/automation/`): `automation_rules`
+  (`name`, `trigger` in `'read_state_changed'|'book_tagged'|'book_added'`, `conditions jsonb`,
+  `action jsonb`, `enabled`). Managed in "Quiet rules" on `/app/shelves` and evaluated in
+  TypeScript on read state updates, tagging, book creation, on-demand reconciliation, and
+  optional `/api/cron/rules`. Reads fail soft on `PGRST205`.
+
 ### Later phases
 
-- Later: `people`, `imports`.
-- Phase 6: `kosync_credentials` (username unique, key_hash), `kosync_documents`
-  (document_hash, edition_id null, progress, percentage, device, device_id),
-  `automation_rules` (trigger, conditions jsonb, action jsonb, enabled).
-- Phase 6/7: `highlights` (read_id/work_id, kind 'highlight'|'note'|'bookmark', text, note,
-  location, chapter, source, source_hash; unique(user_id, source_hash)).
+- Later: `people`, `imports`, Kindle `My Clippings.txt` import, opt-in shared Bengali catalogue,
+  on-device AI summaries, KOReader sync.
 
 ### Indexes
 

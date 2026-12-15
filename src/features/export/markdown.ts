@@ -1,6 +1,6 @@
 import { strToU8, zipSync } from "fflate";
 
-import type { ExportBook, ExportRead } from "./books";
+import type { ExportBook, ExportHighlight, ExportRead } from "./books";
 
 /** The words in the notes, from the reader's language (next-intl in the route). */
 export type MarkdownLabels = {
@@ -8,6 +8,7 @@ export type MarkdownLabels = {
   by: (authors: string) => string;
   reads: string;
   about: string;
+  highlights: string;
   fields: string;
   copies: string;
   stars: (stars: number) => string;
@@ -105,6 +106,28 @@ function readLine(read: ExportRead, labels: MarkdownLabels): string {
   return read.reflection ? `${line}\n\n${quote(read.reflection)}\n` : line;
 }
 
+function highlightBlock(item: ExportHighlight): string {
+  const meta = [
+    item.location,
+    item.createdOn,
+    item.tags.length ? item.tags.map((t) => `#${t}`).join(" ") : null,
+    item.favourite ? "favourite" : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  const lines: string[] = [];
+  if (item.text?.trim()) {
+    lines.push(quote(item.text));
+  }
+  if (item.note?.trim()) {
+    lines.push(item.note.trim());
+  }
+  if (meta) {
+    lines.push(`*${meta}*`);
+  }
+  return lines.join("\n\n");
+}
+
 /** One book as a Markdown note with YAML front matter (works in Obsidian and friends). */
 export function bookMarkdown(book: ExportBook, labels: MarkdownLabels): string {
   const sections = [frontMatter(book), "", `# ${book.title}`];
@@ -122,6 +145,14 @@ export function bookMarkdown(book: ExportBook, labels: MarkdownLabels): string {
   }
   if (book.description) {
     sections.push("", `## ${labels.about}`, "", book.description.trim());
+  }
+  if (book.highlights.length) {
+    sections.push(
+      "",
+      `## ${labels.highlights}`,
+      "",
+      book.highlights.map(highlightBlock).join("\n\n---\n\n"),
+    );
   }
   if (book.fields.length) {
     sections.push(
@@ -171,6 +202,20 @@ export function booksMarkdownZip(
     "",
   ].join("\n");
   const files: Record<string, Uint8Array> = { "index.md": strToU8(index) };
+  const booksWithHighlights = books.filter((b) => b.highlights.length > 0);
+  if (booksWithHighlights.length > 0) {
+    const hub = [
+      `# ${labels.highlights}`,
+      "",
+      ...booksWithHighlights.flatMap((book) => [
+        `## ${book.title}`,
+        "",
+        book.highlights.map(highlightBlock).join("\n\n---\n\n"),
+        "",
+      ]),
+    ].join("\n");
+    files["highlights.md"] = strToU8(hub);
+  }
   books.forEach((book, i) => {
     files[`books/${names[i]}`] = strToU8(bookMarkdown(book, labels));
   });

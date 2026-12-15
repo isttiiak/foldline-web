@@ -1,5 +1,6 @@
 "use server";
 
+import { runAutomationRules } from "@/features/automation/server/engine";
 import {
   refreshLibrary,
   signedInClient,
@@ -83,6 +84,10 @@ export async function setBookTagsAction(input: unknown): Promise<ShelfResult> {
       .insert(add.map((tag_id) => ({ work_id: workId, tag_id })));
     // 23503: not the reader's book.
     if (error) return failed("tag", error.message);
+    await runAutomationRules(supabase, {
+      trigger: "book_tagged",
+      workId,
+    });
   }
   refreshLibrary();
   return saved;

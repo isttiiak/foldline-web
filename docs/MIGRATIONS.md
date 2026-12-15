@@ -32,3 +32,5 @@ migration history does not know about SQL Editor runs.
 | 11  | `0011_undo_entries.sql`            | `undo_entries` (day-long snapshots for undoing bulk edits, merges and imports) (RLS)         | [x] | [x]  |
 | 12  | `0012_bengali_book_details.sql`    | `works.title_romanized` and `editions.edition_statement` (details for books added by hand)   | [x] | [x]  |
 | 13  | `0013_security_hardening.sql`      | size/shape bounds on `profiles`/`works`/`editions`/`authors` and `anon` revoke on `profiles` | [x] | [x]  |
+| 14  | `0014_highlights.sql`              | `highlights` (quotes, notes, bookmarks per book/read, tags, RLS)                             | [x] | [x]  |
+| 15  | `0015_automation_rules.sql`        | `automation_rules` (user-made shelf and tag rules, RLS)                                      | [x] | [x]  |

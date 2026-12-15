@@ -144,7 +144,8 @@
     "yourProfile": "Your profile",
     "stats": "Stats",
     "goals": "Goals",
-    "shelves": "Shelves"
+    "shelves": "Shelves",
+    "highlights": "Highlights"
   },
   "Palette": {
     "title": "Search and actions",
@@ -250,6 +251,35 @@
         "network": "We could not reach Foldline just now. Check your connection and try again."
       }
     },
+    "scan": {
+      "open": "Scan barcode",
+      "title": "Scan ISBN barcode",
+      "body": "Point your camera at the barcode on the back of the book. Everything stays on your device.",
+      "starting": "Starting camera…",
+      "privacy": "Video is processed locally in your browser and never sent anywhere.",
+      "typeInstead": "Type ISBN instead",
+      "errors": {
+        "denied": "Camera access was declined. You can type the ISBN or search by title instead.",
+        "noCamera": "No camera was found on this device. You can type the ISBN or search by title instead.",
+        "unavailable": "Barcode scanning is not available in this browser. You can type the ISBN instead."
+      }
+    },
+    "ocr": {
+      "open": "Scan copyright page",
+      "title": "Scan the copyright page",
+      "body": "Take or pick a photo of the book's title or copyright page. Foldline reads the details in your browser so you can review and save.",
+      "languageLabel": "Page language",
+      "languages": {
+        "eng+ben": "English + Bangla",
+        "eng": "English",
+        "ben": "Bangla"
+      },
+      "pickPhoto": "Take or choose a photo",
+      "reading": "Reading page ({progress}%)…",
+      "noText": "Could not read clear book details from that photo. Try a sharper image or enter them by hand.",
+      "failed": "Could not read that image right now. Try again or add the book by hand.",
+      "privacy": "OCR runs locally on your device using downloaded language data. No photo is uploaded or sent to any AI server."
+    },
     "form": {
       "back": "Back to search",
       "untitled": "Your book",
@@ -349,7 +379,8 @@
       "viewSeries": "Filter library by {series}",
       "by": "by {authors}",
       "translatedBy": "Translated by {name}",
-      "edit": "Edit details"
+      "edit": "Edit details",
+      "shareCard": "Share card"
     },
     "locks": {
       "locked": "Locked",
@@ -887,6 +918,7 @@
     "metaTitle": "Your stats",
     "title": "Your reading",
     "intro": "Only you can see this. It describes, it never scores.",
+    "letterLink": "{year} reading letter",
     "hide": "Hide my stats",
     "show": "Show my stats",
     "hiddenTitle": "Your stats are hidden",
@@ -1351,6 +1383,7 @@
       "by": "by {authors}",
       "reads": "Reads",
       "about": "About",
+      "highlights": "Highlights",
       "fields": "Your fields",
       "copies": "Copies",
       "stars": "{stars} of 5 stars",
@@ -1413,6 +1446,181 @@
       "unknown": "That does not look like a Goodreads or StoryGraph export. Check you picked the CSV file they sent.",
       "empty": "That file has no books in it.",
       "tooMany": "That file has more than 5,000 books. Split it into smaller files and import them one after another."
+    }
+  },
+  "Highlights": {
+    "metaTitle": "Highlights",
+    "title": "Highlights & notes",
+    "intro": "Passages you wanted to keep, thoughts from the margins, and places to return to.",
+    "bookTitle": "Highlights & notes",
+    "count": "{count, plural, =0 {Nothing saved yet} one {# saved note} other {# saved notes}}",
+    "add": "Add highlight",
+    "bookEmpty": "Save a quote, a note or a bookmark from this book.",
+    "hubEmptyTitle": "Your notebook is quiet",
+    "hubEmptyBody": "Open any book on your shelf to save a passage, a page reference, or a private note. Everything stays here for you to search.",
+    "hubEmptyCta": "Go to your library",
+    "searchLabel": "Search highlights and notes",
+    "searchPlaceholder": "Search quotes, notes, books or tags…",
+    "clearSearch": "Clear search",
+    "noMatches": "No highlights match those filters.",
+    "edit": "Edit highlight",
+    "delete": "Delete highlight",
+    "deleteConfirm": "Delete",
+    "keep": "Keep",
+    "favourite": "Mark as favourite",
+    "unfavourite": "Remove from favourites",
+    "shareQuote": "Create quote card",
+    "kinds": {
+      "highlight": "Highlight",
+      "note": "Note",
+      "bookmark": "Bookmark"
+    },
+    "filters": {
+      "book": "Book",
+      "allBooks": "All books",
+      "kind": "Type",
+      "allKinds": "All types",
+      "tag": "Tag",
+      "allTags": "All tags",
+      "favourites": "Favourites",
+      "reset": "Reset"
+    },
+    "form": {
+      "kind": "Type",
+      "quote": "Quote or passage",
+      "quotePlaceholder": "Copy a line worth keeping…",
+      "note": "Personal note",
+      "notePlaceholder": "What it made you think of…",
+      "location": "Page or location",
+      "locationPlaceholder": "p. 42, ch. 3, loc 810",
+      "tags": "Tags",
+      "tagsPlaceholder": "memory, craft…",
+      "tagsFull": "Maximum tags reached",
+      "removeTag": "Remove {tag}",
+      "favourite": "Favourite",
+      "add": "Save highlight",
+      "save": "Save changes",
+      "cancel": "Cancel",
+      "contentRequired": "Write a quote or a personal note first."
+    },
+    "errors": {
+      "invalid": "Check the highlight fields and try again.",
+      "rateLimited": "Slow down a moment and try again.",
+      "notReady": "Highlights are waiting on the database migration.",
+      "generic": "Could not save that highlight. Try again."
+    }
+  },
+  "YearLetter": {
+    "metaTitle": "Your reading letter",
+    "backToStats": "Back to stats",
+    "download": "Download Markdown",
+    "privateBadge": "Private to you",
+    "yearPicker": "Choose a year",
+    "title": "Your {year} in books",
+    "opening": "In {year}, you finished {count, plural, =0 {no books with a finish date} one {# book} other {# books}}. Here is a quiet look back at the pages you turned and the lines you kept.",
+    "emptyBody": "Nothing finished or highlighted in {year} yet. Whenever you finish a book with a date or save a highlight, it will gather here.",
+    "numbersLabel": "Year totals",
+    "metrics": {
+      "books": "{count, plural, one {book finished} other {books finished}}",
+      "pages": "{books, plural, =0 {No page counts recorded} one {pages across # book} other {pages across # books}}",
+      "listening": "{books, plural, =0 {No audiobooks finished} one {from # audiobook} other {from # audiobooks}}",
+      "timeValue": "{hours}h {minutes}m"
+    },
+    "formatsTitle": "Formats",
+    "languagesTitle": "Languages",
+    "booksTitle": "Books you finished",
+    "reflectionsTitle": "Reflections you wrote",
+    "highlightsTitle": "Highlights & notes from {year}",
+    "by": "by {authors}",
+    "favourite": "Favourite highlight",
+    "closing": "Foldline kept this just for you. Every word stays private on your shelf.",
+    "markdown": {
+      "title": "My {year} Reading Letter",
+      "opening": "In {year}, I finished {count, plural, =0 {no dated books} one {# book} other {# books}}.",
+      "emptyYear": "No finished books or highlights were recorded in {year}.",
+      "summaryHeading": "At a glance",
+      "pagesLine": "{pages} pages across {books, plural, one {# book} other {# books}}",
+      "listeningLine": "{hours}h {minutes}m of listening across {books, plural, one {# audiobook} other {# audiobooks}}",
+      "formatsHeading": "Formats",
+      "languagesHeading": "Languages",
+      "booksHeading": "Books finished",
+      "reflectionsHeading": "Reflections",
+      "highlightsHeading": "Highlights & notes",
+      "closing": "Written privately in Foldline."
+    }
+  },
+  "Photocards": {
+    "bookTitle": "Shareable book card",
+    "quoteTitle": "Shareable quote card",
+    "privacy": "Created on your device. Nothing is uploaded or shared unless you save or send the image.",
+    "styleLabel": "Card style",
+    "styles": {
+      "sunrise": "Sunrise",
+      "meadow": "Meadow",
+      "ember": "Ember",
+      "parchment": "Parchment"
+    },
+    "showRating": "Show rating",
+    "showFinishDate": "Show finish date",
+    "ratingStars": "{stars} / 5 stars",
+    "ratingTen": "{points} / 10",
+    "finishedOn": "Finished {date}",
+    "share": "Share image",
+    "download": "Download PNG"
+  },
+  "Rules": {
+    "title": "Quiet rules",
+    "intro": "Put books on a manual shelf or add a tag automatically when you organise your library. Nothing sends alerts or nudges.",
+    "add": "Add rule",
+    "runNow": "Run rules now",
+    "applied": "{count, plural, =0 {Everything already matches your rules.} one {Updated # book.} other {Updated # books.}}",
+    "empty": "No rules yet. Create one to sort books quietly as you read.",
+    "needShelvesOrTags": "Create a manual shelf or a tag above first, then add a rule here.",
+    "enabled": "Active",
+    "paused": "Paused",
+    "pause": "Pause rule",
+    "resume": "Resume rule",
+    "delete": "Delete rule",
+    "deletedItem": "removed item",
+    "triggers": {
+      "read_state_changed": "When a book changes state",
+      "book_tagged": "When a book is tagged",
+      "book_added": "When a book is added"
+    },
+    "actions": {
+      "add_to_shelf": "Put on manual shelf",
+      "remove_from_shelf": "Take off manual shelf",
+      "add_tag": "Add tag"
+    },
+    "condSummary": {
+      "state": "State is {state}",
+      "tag": "Tagged {tag}",
+      "format": "Format is {format}"
+    },
+    "actionSummary": {
+      "add_to_shelf": "put on {shelf}",
+      "remove_from_shelf": "take off {shelf}",
+      "add_tag": "add tag {tag}"
+    },
+    "form": {
+      "name": "Rule name",
+      "namePlaceholder": "e.g. Shelve finished paperbacks",
+      "trigger": "When",
+      "conditionState": "State (optional)",
+      "conditionTag": "Tag (optional)",
+      "conditionFormat": "Format (optional)",
+      "any": "Any",
+      "action": "Then",
+      "targetShelf": "Manual shelf",
+      "targetTag": "Tag",
+      "save": "Save rule",
+      "cancel": "Cancel"
+    },
+    "errors": {
+      "invalid": "Check the rule name and choices, then try again.",
+      "rateLimited": "Slow down a moment and try again.",
+      "notReady": "Automation rules are waiting on the database migration.",
+      "generic": "Could not update rules right now. Try again."
     }
   }
 }

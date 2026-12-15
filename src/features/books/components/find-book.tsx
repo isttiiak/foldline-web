@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Check, Loader2, PenLine, Plus, Search } from "lucide-react";
 import { motion } from "motion/react";
 import { useTranslations } from "next-intl";
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import type { BookCandidate } from "@/features/metadata/types";
@@ -19,6 +19,9 @@ import {
 } from "../metadata-client";
 import { parseFindInput } from "../parse-input";
 import type { AddBookState } from "../schemas";
+import { CopyrightScannerButton } from "../ocr/components/copyright-scanner";
+import type { CopyrightPrefill } from "../ocr/parse-copyright";
+import { BarcodeScannerButton } from "../scan/components/barcode-scanner";
 import { isCandidateOnShelf, type ShelfKeySets } from "../shelf-match";
 import { BookCover } from "./book-cover";
 
@@ -61,7 +64,7 @@ export function FindBook({
   /** `prefill` carries an ISBN or title the reader typed when switching to "Add by hand". */
   onPick: (
     candidate: BookCandidate | null,
-    prefill?: { isbn?: string; title?: string },
+    prefill?: { isbn?: string; title?: string; copyright?: CopyrightPrefill },
   ) => void;
   shelfKeys?: ShelfKeySets;
   onQuickAdd?: (candidate: BookCandidate) => Promise<AddBookState>;
@@ -70,6 +73,7 @@ export function FindBook({
   const tForm = useTranslations("AddBook.form");
   const languageName = useLanguageName();
   const id = useId();
+  const inputRef = useRef<HTMLInputElement | null>(null);
   const [quickAddingKey, setQuickAddingKey] = useState<string | null>(null);
   const [quickError, setQuickError] = useState<string | null>(null);
   const intent = parseFindInput(useDebounced(text, 350));
@@ -131,6 +135,7 @@ export function FindBook({
             aria-hidden
           />
           <input
+            ref={inputRef}
             id={`${id}-q`}
             type="search"
             value={text}
@@ -142,14 +147,23 @@ export function FindBook({
             autoComplete="off"
             autoFocus
             aria-describedby={`${id}-hint`}
-            className="h-14 w-full rounded-2xl border border-input bg-background/60 pr-12 pl-12 text-lg outline-none placeholder:text-muted-foreground/70 focus-visible:border-amber/60 focus-visible:ring-3 focus-visible:ring-ring/40"
+            className="h-14 w-full rounded-2xl border border-input bg-background/60 pr-24 pl-12 text-lg outline-none placeholder:text-muted-foreground/70 focus-visible:border-amber/60 focus-visible:ring-3 focus-visible:ring-ring/40"
           />
-          {loading && (
-            <Loader2
-              className="absolute top-1/2 right-4 size-5 -translate-y-1/2 animate-spin text-amber"
-              aria-hidden
+          <div className="absolute top-1/2 right-2 flex -translate-y-1/2 items-center gap-1">
+            {loading && (
+              <Loader2
+                className="mr-1 size-5 animate-spin text-amber"
+                aria-hidden
+              />
+            )}
+            <BarcodeScannerButton
+              onDetected={(detected) => {
+                setQuickError(null);
+                onTextChange(detected);
+              }}
+              onFallbackToType={() => inputRef.current?.focus()}
             />
-          )}
+          </div>
         </div>
         <p id={`${id}-hint`} className="text-sm text-muted-foreground">
           {t("hint")}
@@ -300,18 +314,23 @@ export function FindBook({
 
       <div className="flex flex-col items-start gap-3 rounded-2xl border border-dashed border-border px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
         <p className="text-sm text-muted-foreground">{t("byHandHint")}</p>
-        <Button
-          type="button"
-          variant="outline"
-          size="lg"
-          className="h-10 gap-2 rounded-xl px-4"
-          onClick={() =>
-            onPick(null, { isbn: byHandIsbn(text), title: byHandTitle(text) })
-          }
-        >
-          <PenLine className="size-4" aria-hidden />
-          {t("byHand")}
-        </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          <CopyrightScannerButton
+            onScanned={(copyright) => onPick(null, { copyright })}
+          />
+          <Button
+            type="button"
+            variant="outline"
+            size="lg"
+            className="h-10 gap-2 rounded-xl px-4"
+            onClick={() =>
+              onPick(null, { isbn: byHandIsbn(text), title: byHandTitle(text) })
+            }
+          >
+            <PenLine className="size-4" aria-hidden />
+            {t("byHand")}
+          </Button>
+        </div>
       </div>
     </div>
   );
