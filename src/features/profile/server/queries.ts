@@ -7,6 +7,7 @@ import { getSessionUser } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 
 import type { EditionFormat } from "../schemas";
+import { settingsObject } from "./settings";
 
 export const AVATAR_BUCKET = "avatars";
 const SIGNED_URL_SECONDS = 60 * 60;
@@ -21,6 +22,8 @@ export type Profile = {
   hasProviderPhoto: boolean;
   bio: string | null;
   timezone: string;
+  /** The reader answered the offer to use their device's time zone. */
+  timezoneAsked: boolean;
   preferredFormats: EditionFormat[];
   favouriteGenres: string[];
   memberSince: string;
@@ -46,6 +49,7 @@ export const getProfile = cache(async (): Promise<Profile | null> => {
   ]);
   if (error) console.error(`[profile] read failed: ${error.message}`);
   if (!row) return null;
+  const settings = settingsObject(row.settings);
 
   let ownPhoto: string | null = null;
   if (row.avatar_path) {
@@ -70,11 +74,8 @@ export const getProfile = cache(async (): Promise<Profile | null> => {
     favouriteGenres: row.favourite_genres ?? [],
     memberSince: row.created_at,
     booksOnShelf: count ?? 0,
-    hideStats:
-      typeof row.settings === "object" &&
-      row.settings !== null &&
-      !Array.isArray(row.settings) &&
-      row.settings.hide_stats === true,
+    timezoneAsked: settings.timezone_asked === true,
+    hideStats: settings.hide_stats === true,
     ratingScale: ratingScaleFrom(row.settings),
   };
 });

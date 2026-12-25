@@ -2,18 +2,21 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { z } from "zod";
 
 import { LOGIN_PATH } from "@/features/auth/paths";
 import {
   RATE_LIMITS,
   rateLimit,
 } from "@/features/rate-limit/server/rate-limit";
+import type { ActionResult } from "@/lib/action-result";
 import { getSessionUser } from "@/lib/auth";
 import { hasValidImageMagic } from "@/lib/image-magic";
 import { createClient } from "@/lib/supabase/server";
 
 import {
   AVATAR_TYPES,
+  isTimeZone,
   type AvatarState,
   PROFILE_LIMITS,
   type ProfileField,
@@ -22,6 +25,7 @@ import {
   profileSchema,
 } from "../schemas";
 import { AVATAR_BUCKET } from "./queries";
+import { saveSettings } from "./settings";
 
 const EXTENSIONS: Record<(typeof AVATAR_TYPES)[number], string> = {
   "image/webp": "webp",
@@ -38,6 +42,38 @@ async function signedInUser() {
 function refresh() {
   // The layout shows the name and photo in the sidebar too.
   revalidatePath("/app", "layout");
+}
+
+/**
+ * The answer to "use your device's time zone?": a zone to switch to, or null to
+ * keep UTC. Either way it is not asked again.
+ */
+export async function answerTimezoneAction(
+  input: unknown,
+): Promise<ActionResult<{ status: "saved" }>> {
+  const user = await signedInUser();
+  const parsed = z
+    .string()
+    .max(100)
+    .refine(isTimeZone)
+    .nullable()
+    .safeParse(input);
+  if (!parsed.success) return { status: "error", reason: "invalid" };
+  const limit = await rateLimit(RATE_LIMITS.profileUpdate, user.id);
+  if (!limit.ok) return { status: "error", reason: "rateLimited" };
+
+  const problem = await saveSettings(
+    await createClient(),
+    user.id,
+    { timezone_asked: true },
+    parsed.data ? { timezone: parsed.data } : {},
+  );
+  if (problem) {
+    console.error(`[profile] timezone failed: ${problem}`);
+    return { status: "error", reason: "generic" };
+  }
+  refresh();
+  return { status: "saved" };
 }
 
 /** Save name, bio, timezone and reading preferences. */

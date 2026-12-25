@@ -15,6 +15,7 @@ import {
   QUEUE_EVENT,
   SYNCED_MESSAGE,
 } from "../queue";
+import { useReaderId } from "./reader-context";
 
 function subscribeOnline(onChange: () => void) {
   window.addEventListener("online", onChange);
@@ -45,6 +46,7 @@ export function OfflineStatus() {
   const t = useTranslations("Pwa.status");
   const router = useRouter();
   const online = useOnline();
+  const userId = useReaderId();
   const [waiting, setWaiting] = useState(0);
   const [notice, setNotice] = useState<Notice | null>(null);
 
@@ -58,12 +60,12 @@ export function OfflineStatus() {
   );
 
   const sync = useCallback(async () => {
-    const count = await countQueued().catch(() => 0);
+    const count = await countQueued(userId).catch(() => 0);
     setWaiting(count);
     if (count === 0 || !navigator.onLine) return;
     settle(await flushProgressQueue().catch(() => null));
-    setWaiting(await countQueued().catch(() => 0));
-  }, [settle]);
+    setWaiting(await countQueued(userId).catch(() => 0));
+  }, [settle, userId]);
 
   useEffect(() => {
     // Send whatever waited since last time. The state updates happen after
@@ -76,7 +78,7 @@ export function OfflineStatus() {
     const onMessage = (event: MessageEvent) => {
       if (event.data?.type !== SYNCED_MESSAGE) return;
       settle(event.data.summary as FlushSummary);
-      void countQueued()
+      void countQueued(userId)
         .then(setWaiting)
         .catch(() => undefined);
     };
@@ -90,7 +92,7 @@ export function OfflineStatus() {
       document.removeEventListener("visibilitychange", onVisible);
       navigator.serviceWorker?.removeEventListener("message", onMessage);
     };
-  }, [sync, settle]);
+  }, [sync, settle, userId]);
 
   // "Added" fades by itself; a turned-away entry stays until dismissed.
   useEffect(() => {

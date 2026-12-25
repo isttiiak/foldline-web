@@ -236,6 +236,30 @@ Fixes only: scanning works on the live site, and a hiccup never looks like lost 
 
 None.
 
+## v1.5.0 (2026-12-25)
+
+Your progress stays yours, and your days land on the right date.
+
+### Added
+
+- When your profile still counts days in UTC and your device is somewhere else, the library offers your
+  device's time zone, once. "Keep UTC" is remembered too, and the profile page can change it any time.
+
+### Fixed
+
+- Progress logged offline is tied to the reader who logged it. If someone else signs in on the same
+  device first, it waits there for its own reader instead of being turned away and lost.
+
+### Under the hood
+
+- The signed-in browser tests run on every pull request, against a throwaway local Supabase. On a PC they
+  no longer run against a hosted project unless asked to (`E2E_SIGNED_IN=1`).
+- Dependabot proposes weekly dependency updates.
+
+### Database migrations
+
+None.
+
 ## v0.10.0 (2026-10-15)
 
 A calm reading rhythm, and your library arranged your way.

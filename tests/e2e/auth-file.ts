@@ -20,6 +20,12 @@ export function devLoginHeaders(): Record<string, string> {
 /** Sign this page's browser context in as a brand-new throwaway user. */
 export async function signInAsNewUser(page: Page): Promise<string> {
   const email = `e2e-${crypto.randomUUID()}@${DEV_LOGIN_EMAIL_DOMAIN}`;
+  await signInAs(page, email);
+  return email;
+}
+
+/** Sign this page's browser context in as one of the throwaway users. */
+export async function signInAs(page: Page, email: string): Promise<void> {
   const response = await page.request.post(DEV_LOGIN_PATH, {
     headers: devLoginHeaders(),
     data: { email },
@@ -27,5 +33,4 @@ export async function signInAsNewUser(page: Page): Promise<string> {
   if (!response.ok()) {
     throw new Error(`dev login failed with ${response.status()}`);
   }
-  return email;
 }

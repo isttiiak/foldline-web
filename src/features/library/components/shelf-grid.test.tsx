@@ -5,6 +5,7 @@ import { BulkShelf } from "@/features/bulk/components/bulk-shelf";
 import { logProgressAction } from "@/features/progress/server/actions";
 import { updateReadAction } from "@/features/reads/server/actions";
 import { UndoProvider } from "@/features/undo/components/undo-toast";
+import { ReaderProvider } from "@/features/offline/components/reader-context";
 import { renderWithIntl } from "@/test/render";
 
 import type { ShelfBook } from "../server/queries";
@@ -79,9 +80,11 @@ const plannedBook: ShelfBook = {
 
 function renderShelf(books: ShelfBook[] = [readingBook, plannedBook]) {
   return renderWithIntl(
-    <UndoProvider>
-      <BulkShelf books={books} tags={[]} shelves={[]} />
-    </UndoProvider>,
+    <ReaderProvider userId="reader">
+      <UndoProvider>
+        <BulkShelf books={books} tags={[]} shelves={[]} />
+      </UndoProvider>
+    </ReaderProvider>,
   );
 }
 

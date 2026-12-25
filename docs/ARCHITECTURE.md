@@ -330,8 +330,11 @@ resort when the root layout itself fails; `next.config.ts` inlines the few messa
   falls back to `/offline`. Never cached: `/auth/*`, `/api/*`, `/serwist/*`, the data export, and
   Supabase auth/REST calls (signed Storage links may be).
 - Privacy on shared devices: sign out first sends any queued progress, then `clearDeviceData()`
-  empties the queue and every runtime cache (the precache holds only app code). `/goodbye` does the
+  empties the reader's queue and every runtime cache (the precache holds only app code). `/goodbye` does the
   same after an account is deleted.
+- Shared devices: each queued entry also carries its reader's `userId`. `POST /api/progress` answers
+  `kept` for someone else's entry: it stays on the device for them and never blocks the current reader's.
+  Counts and sign-out cover the current reader only.
 - Offline progress: `LogProgress` sends a browser-made `entryId` (uuid). With no connection (or a
   request that never gets an answer) the entry goes to IndexedDB (`src/features/offline/queue.ts`,
   db `foldline-offline`) instead. `OfflineStatus` (app shell) sends the queue on open, on `online`

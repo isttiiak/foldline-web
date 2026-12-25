@@ -90,18 +90,21 @@ describe("offline progress sync", () => {
   });
 
   test("settleBatch removes stored and rejected entries and keeps retries", () => {
-    const batch = [{ entryId: "a" }, { entryId: "b" }, { entryId: "c" }];
-    expect(settleBatch(batch, ["logged", "retry", "rejected"])).toEqual({
-      done: ["a", "c"],
-      logged: 1,
-      rejected: 1,
-      retry: 1,
-    });
+    const batch = ["a", "b", "c", "d"].map((entryId) => ({ entryId }));
+    expect(settleBatch(batch, ["logged", "retry", "rejected", "kept"])).toEqual(
+      {
+        done: ["a", "c"],
+        kept: ["d"],
+        logged: 1,
+        rejected: 1,
+        retry: 1,
+      },
+    );
   });
 
   test("a short answer keeps the unanswered entries", () => {
     expect(
       settleBatch([{ entryId: "a" }, { entryId: "b" }], ["logged"]),
-    ).toEqual({ done: ["a"], logged: 1, rejected: 0, retry: 1 });
+    ).toEqual({ done: ["a"], kept: [], logged: 1, rejected: 0, retry: 1 });
   });
 });

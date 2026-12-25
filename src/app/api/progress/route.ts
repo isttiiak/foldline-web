@@ -4,6 +4,7 @@ import { refreshLibrary } from "@/features/books/server/guard";
 import { progressSyncSchema } from "@/features/progress/schemas";
 import { logProgressEntry } from "@/features/progress/server/log";
 import {
+  isAnotherReaders,
   outcomeOf,
   type ProgressSyncResponse,
   type SyncOutcome,
@@ -31,7 +32,8 @@ function respond(
 /**
  * Progress logged on this device while offline: `POST /api/progress` with
  * `{ entries }`. Signed-in only; JSON only (so a plain cross-site form cannot
- * post here). Each entry carries its own id, so sending twice stores once.
+ * post here). Each entry carries its own id, so sending twice stores once, and
+ * its reader's id, so someone else's entry stays on the device for them.
  */
 export async function POST(request: Request) {
   if (!request.headers.get("content-type")?.includes("application/json")) {
@@ -56,7 +58,11 @@ export async function POST(request: Request) {
   const outcomes: SyncOutcome[] = [];
   // One at a time and in order: a later entry may start the read an earlier one names.
   for (const entry of parsed.data.entries) {
-    outcomes.push(outcomeOf(await logProgressEntry(supabase, entry)));
+    outcomes.push(
+      isAnotherReaders(entry, user.id)
+        ? "kept"
+        : outcomeOf(await logProgressEntry(supabase, entry)),
+    );
   }
   if (outcomes.includes("logged")) refreshLibrary();
   return respond({ ok: true, outcomes });

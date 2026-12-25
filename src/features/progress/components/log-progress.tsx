@@ -10,6 +10,7 @@ import { fieldClass } from "@/components/form-field";
 import { Button } from "@/components/ui/button";
 import type { EditionFormat } from "@/features/books/schemas";
 import { queueChanged } from "@/features/offline/device";
+import { useReaderId } from "@/features/offline/components/reader-context";
 import { enqueueProgress } from "@/features/offline/queue";
 import { localToday, occurredAtFor } from "@/lib/dates";
 import { springs } from "@/lib/motion";
@@ -35,12 +36,16 @@ type Outcome = LogProgressResult | { status: "queued" };
  * The entry id travels with it, so a save that did reach the server before the
  * connection dropped is not stored twice.
  */
-async function logOrQueue(entry: LogProgressInput): Promise<Outcome> {
+async function logOrQueue(
+  entry: LogProgressInput,
+  userId: string,
+): Promise<Outcome> {
   const queue = async (): Promise<Outcome> => {
     try {
       await enqueueProgress({
         ...entry,
         entryId: entry.entryId!,
+        userId,
         queuedAt: Date.now(),
       });
       queueChanged();
@@ -87,6 +92,7 @@ export function LogProgress({
   const t = useTranslations("Progress.log");
   const tUnits = useTranslations("Progress.units");
   const tErrors = useTranslations("Progress.errors");
+  const userId = useReaderId();
   const id = useId();
   const [unit, setUnit] = useState<ProgressUnit>(
     defaultUnit(format, last?.unit ?? null),
@@ -123,15 +129,18 @@ export function LogProgress({
     }
     const of = typedTotal && total.trim() ? Number(total) : null;
     startTransition(async () => {
-      const next = await logOrQueue({
-        readId,
-        unit,
-        value: amount,
-        total: of,
-        occurredAt: occurredAtFor(day),
-        today: localToday(),
-        entryId: crypto.randomUUID(),
-      });
+      const next = await logOrQueue(
+        {
+          readId,
+          unit,
+          value: amount,
+          total: of,
+          occurredAt: occurredAtFor(day),
+          today: localToday(),
+          entryId: crypto.randomUUID(),
+        },
+        userId,
+      );
       setResult(next);
       if (next.status !== "error") setValue("");
     });

@@ -22,10 +22,11 @@ export function queueChanged(): void {
  * Forget everything this device kept for the reader: progress waiting to be
  * sent and the pages cached for offline use. The app's own code (precache)
  * stays. Called on sign out and after deleting the account, so the next person
- * on a shared device sees nothing of the last one.
+ * on a shared device sees nothing of the last one. With a reader's id, progress
+ * another reader still has waiting is left for them.
  */
-export async function clearDeviceData(): Promise<void> {
-  await clearQueue().catch(() => undefined);
+export async function clearDeviceData(userId?: string): Promise<void> {
+  await clearQueue(userId).catch(() => undefined);
   window.dispatchEvent(new Event(QUEUE_EVENT));
   if (!("caches" in window)) return;
   const names = await caches.keys().catch(() => [] as string[]);

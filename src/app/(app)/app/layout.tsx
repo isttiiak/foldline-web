@@ -20,6 +20,7 @@ export default async function AppLayout({ children }: LayoutProps<"/app">) {
         <AppShell
           showStats={!profile?.hideStats}
           user={{
+            id: user.id,
             email: user.email,
             name: profile?.displayName ?? null,
             avatarSrc: profile?.avatarSrc ?? null,
