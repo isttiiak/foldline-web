@@ -11,30 +11,30 @@ values
 
 -- Every table a reader can fill has its limit (profiles hold one row each).
 select results_eq(
-  $$select c.relname::text collate "default", convert_from(trim(trailing '\x00'::bytea from t.tgargs), 'UTF8')
+  $$select c.relname::text collate "default", convert_from(trim(trailing '\x00'::bytea from t.tgargs), 'UTF8')::integer
     from pg_trigger t
     join pg_class c on c.oid = t.tgrelid
     where t.tgfoid = 'public.enforce_user_row_limit'::regproc
     order by c.relname::text collate "C"$$,
   $$values
-    ('authors', '20000'),
-    ('automation_rules', '100'),
-    ('copies', '20000'),
-    ('custom_fields', '100'),
-    ('custom_statuses', '100'),
-    ('editions', '20000'),
-    ('highlights', '20000'),
-    ('loans', '20000'),
-    ('progress_events', '100000'),
-    ('reading_goals', '500'),
-    ('reads', '20000'),
-    ('shelf_items', '50000'),
-    ('shelves', '500'),
-    ('tags', '500'),
-    ('undo_entries', '50'),
-    ('work_authors', '50000'),
-    ('work_tags', '50000'),
-    ('works', '10000')$$,
+    ('authors', 20000),
+    ('automation_rules', 100),
+    ('copies', 20000),
+    ('custom_fields', 100),
+    ('custom_statuses', 100),
+    ('editions', 20000),
+    ('highlights', 20000),
+    ('loans', 20000),
+    ('progress_events', 100000),
+    ('reading_goals', 500),
+    ('reads', 20000),
+    ('shelf_items', 50000),
+    ('shelves', 500),
+    ('tags', 500),
+    ('undo_entries', 50),
+    ('work_authors', 50000),
+    ('work_tags', 50000),
+    ('works', 10000)$$,
   'each table has the limit it should'
 );
 select is_empty(
