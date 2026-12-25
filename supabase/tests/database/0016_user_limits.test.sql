@@ -11,7 +11,7 @@ values
 
 -- Every table a reader can fill has its limit (profiles hold one row each).
 select results_eq(
-  $$select c.relname::text, convert_from(trim(trailing '\x00'::bytea from t.tgargs), 'UTF8')
+  $$select c.relname::text collate "default", convert_from(trim(trailing '\x00'::bytea from t.tgargs), 'UTF8')
     from pg_trigger t
     join pg_class c on c.oid = t.tgrelid
     where t.tgfoid = 'public.enforce_user_row_limit'::regproc
