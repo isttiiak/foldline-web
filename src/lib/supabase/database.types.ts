@@ -920,6 +920,7 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      can_add_cover: { Args: never; Returns: boolean };
       rate_limit_hit: {
         Args: { p_bucket: string; p_limit: number; p_window_seconds: number };
         Returns: {

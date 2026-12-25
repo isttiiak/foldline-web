@@ -11,9 +11,10 @@ import {
 } from "@/features/rate-limit/server/rate-limit";
 import { getSessionUser } from "@/lib/auth";
 import { uniqueNames } from "@/lib/text";
+import { isLimitError } from "@/lib/limits";
 import { createClient } from "@/lib/supabase/server";
 
-import { runAutomationRules } from "@/features/automation/server/engine";
+import { runRules } from "@/features/automation/server/engine";
 import { COVER_DESIGN_LOCK, randomDesign } from "@/features/covers/designs";
 
 import { lockedFields } from "../locks";
@@ -44,7 +45,14 @@ async function insertBook(
   values: AddBookValues,
 ): Promise<
   | { ok: true; workId: string; editionId: string }
-  | { ok: false; duplicate: boolean; workId?: string; createdAuthors: string[] }
+  | {
+      ok: false;
+      duplicate: boolean;
+      /** The reader's library is at its limit. */
+      full?: boolean;
+      workId?: string;
+      createdAuthors: string[];
+    }
 > {
   const candidate = values.candidate;
   const locks = lockedFields(values, candidate);
@@ -62,7 +70,14 @@ async function insertBook(
     })
     .select("id")
     .single();
-  if (workError) return { ok: false, duplicate: false, createdAuthors: [] };
+  if (workError) {
+    return {
+      ok: false,
+      duplicate: false,
+      full: isLimitError(workError),
+      createdAuthors: [],
+    };
+  }
 
   const fail = (duplicate: boolean, createdAuthors: string[] = []) => ({
     ok: false as const,
@@ -176,6 +191,7 @@ export async function addBookAction(
       await supabase.from("authors").delete().in("id", result.createdAuthors);
     }
     if (result.duplicate) return { status: "duplicate", title: values.title };
+    if (result.full) return { status: "error", reason: "tooMany" };
     console.error("[books] add failed");
     return { status: "error", reason: "generic" };
   }
@@ -184,11 +200,9 @@ export async function addBookAction(
     ? (await uploadCover(supabase, user.id, result.editionId, cover)) !== null
     : true;
 
-  await runAutomationRules(supabase, {
+  await runRules(supabase, {
     trigger: "book_added",
-    workId: result.workId,
-    state: values.state,
-    format: values.format,
+    workIds: [result.workId],
   });
 
   revalidatePath("/app", "layout");

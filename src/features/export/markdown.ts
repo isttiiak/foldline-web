@@ -1,6 +1,7 @@
 import { strToU8, zipSync } from "fflate";
 
 import type { ExportBook, ExportHighlight, ExportRead } from "./books";
+import { slug } from "./slug";
 
 /** The words in the notes, from the reader's language (next-intl in the route). */
 export type MarkdownLabels = {
@@ -16,19 +17,6 @@ export type MarkdownLabels = {
   indexTitle: string;
   indexIntro: (date: string) => string;
 };
-
-/** A file-name-safe slug that keeps letters of any script (Bangla included). */
-export function slug(text: string): string {
-  return (
-    text
-      .normalize("NFC")
-      .toLowerCase()
-      .replace(/[^\p{L}\p{M}\p{N}]+/gu, "-")
-      .replace(/^-+|-+$/g, "")
-      .slice(0, 60)
-      .replace(/-+$/, "") || "book"
-  );
-}
 
 /** A YAML scalar: JSON strings are valid double-quoted YAML. */
 const yaml = (value: string | number) =>

@@ -105,7 +105,7 @@ hosted "free tier" AI APIs (e.g. Groq): they rate-limit, and some train on what 
 
 ## Phase 6: Automation
 
-- [x] Rules engine (`automation_rules` + TypeScript evaluator + `/api/cron/rules` reconciler)
+- [x] Rules engine (`automation_rules` + TypeScript evaluator, run when a change happens or on request)
 - [ ] Personal API tokens + webhooks
 - [ ] KOReader sync server endpoints + document-hash to edition linking UI. Deferred by the owner
       (2026-10-17): not planned for now

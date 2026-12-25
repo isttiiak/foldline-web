@@ -243,7 +243,7 @@ Done on 2026-12-15: Priority Queue items #4 through #9 (migrations `0014_highlig
 - Private year-end letter (`src/features/letter/`, `/app/stats/letter`): private year summary with books, pages, listening time, formats, languages, reflections, and highlights, plus clean Markdown download.
 - ISBN barcode scan (`src/features/books/scan/`) & copyright-page OCR (`src/features/books/ocr/`) on `/app/add`: camera permission asked only on tap via `BarcodeDetector` + `barcode-detector/ponyfill`, and lazy-loaded `tesseract.js` (`eng+ben`) parsing into the add-by-hand form.
 - Shareable Photocards (`src/features/photocards/`): client-side 1080x1350 PNG book cards and quote cards in four warm Foldline styles with `Noto Sans Bengali`, Download PNG, and Web Share API.
-- Rules engine (`src/features/automation/`, `/app/shelves` "Quiet rules", `/api/cron/rules`): user-created shelf/tag rules evaluated in TypeScript on read state changes, tagging, book creation, and on-demand reconciliation.
+- Rules engine (`src/features/automation/`, `/app/shelves` "Quiet rules"): user-created shelf/tag rules evaluated in TypeScript on read state changes, tagging, book creation, and on-demand reconciliation.
 
 Done on 2026-12-25 (v1.4.1, no migration): scanner files self-hosted (`/scan`, see `docs/ARCHITECTURE.md`),
 error and not-found pages, bulk dates in the reader's time zone, rhythm and duplicates past 1,000 rows,
@@ -260,13 +260,21 @@ Owner, before the next release:
 - [ ] Confirm the external scheduler for `/api/cron/keepalive` is running.
 - [ ] Review the GitHub repository settings (alerts, branch rules).
 
+Done on 2026-12-25 (v1.6.0, no migration): rules run on every matching change (bulk, reread, import, progress),
+"Run rules now" asks and can be undone, `/api/cron/rules` removed (see `docs/ARCHITECTURE.md`).
+
+- [ ] Remove the external scheduler job for `/api/cron/rules`, if there is one. Keep `/api/cron/keepalive`.
+
+Done on 2026-12-25 (v1.7.0, migration `0016_user_limits.sql`): limits per reader, a lighter library page, Google
+covers on book cards (`/api/covers`), "Your photos" download (see `docs/ARCHITECTURE.md`).
+
+- [ ] Run `0016_user_limits.sql` on dev, then prod, once CI is green, and tick it in `docs/MIGRATIONS.md`.
+
 Next batches (proposed 2026-12-25, one per session):
 
 1. [x] Trust (done 2026-12-25, v1.5.0).
-2. [ ] Rules engine: also run on bulk changes, rereads, imports and progress that starts a book; respect each
-       rule's trigger in "Run rules now" and the cron, so a manual change is never undone.
-3. [ ] Scale: per-user row and file limits, a lighter library query, Google covers in photocards, cover photos
-       in the full export.
+2. [x] Rules engine (done 2026-12-25, v1.6.0).
+3. [x] Scale (done 2026-12-25, v1.7.0, migration 0016).
 4. [ ] Then the deferred items in `docs/ROADMAP.md`. After 1.0, a breaking change to exported data, the API or
        tokens needs a major version.
 

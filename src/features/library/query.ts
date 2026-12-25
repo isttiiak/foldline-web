@@ -7,6 +7,7 @@ import {
   type EditionFormat,
   type ReadState,
 } from "@/features/books/schemas";
+import { MAX_BOOKS } from "@/lib/limits";
 
 export const SORTS = [
   "added",
@@ -18,7 +19,8 @@ export const SORTS = [
 export type LibrarySort = (typeof SORTS)[number];
 
 export const PAGE_SIZE = 60;
-export const MAX_PAGES = 16;
+/** "Show more" can reach the last book of the fullest library. */
+export const MAX_PAGES = Math.ceil(MAX_BOOKS / PAGE_SIZE);
 const MAX_QUERY_LENGTH = 100;
 
 /** One value from a URL query entry (`?a=1&a=2` gives the first). */
@@ -62,17 +64,13 @@ export function parseLibraryParams(
   return libraryParamsSchema.parse(raw);
 }
 
-/** A book as the library views see it, before covers are signed. */
+/** What filtering, sorting and counting need to know about a book. */
 export type LibraryRow = {
   id: string;
   title: string;
+  /** Only known when searching or sorting by author. */
   authors: string[];
-  coverPath: string | null;
-  coverUrl: string | null;
-  coverDesign: string | null;
   state: ReadState | null;
-  /** 0..1 from the latest progress entry of the latest read, when known. */
-  fraction: number | null;
   /** The best rating across reads, 1-10. */
   rating: number | null;
   /** The latest finish date across reads (YYYY-MM-DD). */

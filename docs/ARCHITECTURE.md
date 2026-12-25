@@ -160,8 +160,23 @@ cascade`), its edition-less reads and copies, credits, tags and shelves to the k
 - Rules engine (`0015_automation_rules.sql`, `src/features/automation/`): `automation_rules`
   (`name`, `trigger` in `'read_state_changed'|'book_tagged'|'book_added'`, `conditions jsonb`,
   `action jsonb`, `enabled`). Managed in "Quiet rules" on `/app/shelves` and evaluated in
-  TypeScript on read state updates, tagging, book creation, on-demand reconciliation, and
-  optional `/api/cron/rules`. Reads fail soft on `PGRST205`.
+  TypeScript. `runRules(supabase, { trigger, workIds, readId? })` in `server/engine.ts` runs right after
+  the change that sets rules off: state changes (one book, bulk, reread, progress that starts a book),
+  tagging (one book, bulk) and adding (by hand, import). New code that changes state, tags or adds
+  books must call it. It never throws, and returns what it changed so a bulk undo covers it. Undoing
+  and merging do not set off rules. Nothing runs on a schedule: "Run rules now" previews the count,
+  asks, and records an undo. Reads fail soft on `PGRST205`.
+
+- Limits per reader (`0016_user_limits.sql`): a statement trigger on every user-owned table refuses inserts
+  past its limit with SQLSTATE `54000`, and the `covers` upload policy stops at 1,000 files. A new
+  user-owned table needs a trigger too (the pgTAP test fails without one). `src/lib/limits.ts` has the
+  numbers the app plans around and `isLimitError`; actions answer with the reason `tooMany`.
+- Library page (`src/features/library/server/queries.ts`): a slim row for every book (filters, order,
+  counts), then only the books on screen in full. Search words are read only when searching.
+- Catalogue covers for canvas use: `/api/covers/<edition id>` fetches the cover of the reader's own edition
+  from known cover hosts only (`src/features/covers/origins.ts`, also the CSP list), redirects included.
+- Photo download (`src/features/export/photo-zip.ts`): zipped in the browser from signed links, so its size
+  never meets a server limit.
 
 ### Later phases
 

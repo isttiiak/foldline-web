@@ -13,11 +13,7 @@ function row(overrides: Partial<LibraryRow> & { id: string }): LibraryRow {
   return {
     title: overrides.id,
     authors: [],
-    coverPath: null,
-    coverUrl: null,
-    coverDesign: null,
     state: "planned",
-    fraction: null,
     rating: null,
     finishedOn: null,
     createdAt: "2026-01-01T00:00:00Z",

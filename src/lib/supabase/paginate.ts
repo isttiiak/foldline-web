@@ -1,8 +1,9 @@
 import "server-only";
 
+import { MAX_ROWS } from "@/lib/limits";
+
 /** PostgREST returns at most 1,000 rows per request. */
 export const POSTGREST_PAGE_SIZE = 1000;
-const DEFAULT_MAX_ROWS = 20_000;
 
 export type PageResult<T> = {
   data: T[] | null;
@@ -18,10 +19,10 @@ export function chunkItems<T>(items: readonly T[], size: number): T[][] {
   return chunks;
 }
 
-/** Read every page of a PostgREST query, up to `maxRows`. */
+/** Read every page of a PostgREST query (up to `maxRows`, the most a reader can have). */
 export async function fetchAllPages<T>(
   fetchPage: (from: number, to: number) => PromiseLike<PageResult<T>>,
-  { pageSize = POSTGREST_PAGE_SIZE, maxRows = DEFAULT_MAX_ROWS } = {},
+  { pageSize = POSTGREST_PAGE_SIZE, maxRows = MAX_ROWS } = {},
 ): Promise<{ data: T[]; error: { message: string; code?: string } | null }> {
   const rows: T[] = [];
   for (let from = 0; from < maxRows; from += pageSize) {

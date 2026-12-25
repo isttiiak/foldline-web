@@ -43,7 +43,7 @@ test("choose several books, change them together, then undo", async ({
   await expect(page.getByRole("radio", { name: /Finished 2/ })).toBeVisible(
     SAVE,
   );
-  await page.getByRole("button", { name: "Undo" }).click();
+  await page.getByRole("button", { name: "Undo", disabled: false }).click();
   await expect(page.getByText("Put back as it was.")).toBeVisible(SAVE);
   await expect(page.getByRole("radio", { name: /Finished 0/ })).toBeVisible(
     SAVE,
@@ -58,7 +58,7 @@ test("choose several books, change them together, then undo", async ({
   await expect(page.getByText("Tagged 2 books")).toBeVisible(SAVE);
   await page.getByRole("button", { name: "Done" }).click();
   await expect(page.getByRole("search").getByLabel("Tag")).toBeVisible(SAVE);
-  await page.getByRole("button", { name: "Undo" }).click();
+  await page.getByRole("button", { name: "Undo", disabled: false }).click();
   await expect(page.getByText("Put back as it was.")).toBeVisible(SAVE);
   await expect(page.getByRole("search").getByLabel("Tag")).toHaveCount(0, SAVE);
 });
@@ -81,7 +81,7 @@ test("merge a book that is on the shelf twice, then undo", async ({ page }) => {
   await expect(duplicates).toHaveCount(0, SAVE);
 
   // Undo brings the second copy back as its own book.
-  await page.getByRole("button", { name: "Undo" }).click();
+  await page.getByRole("button", { name: "Undo", disabled: false }).click();
   await expect(page.getByText("Put back as it was.")).toBeVisible(SAVE);
   await expect(duplicates.getByText("Same title and author")).toBeVisible(SAVE);
 

@@ -65,5 +65,3 @@ export async function getAutomationRules(
     return parsed ? [parsed] : [];
   });
 }
-
-export { parseRuleRow };

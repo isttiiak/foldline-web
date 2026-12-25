@@ -5,6 +5,14 @@ import { useTranslations } from "next-intl";
 import { useId, useState, useTransition } from "react";
 
 import { Field, fieldClass } from "@/components/form-field";
+import {
+  AlertDialog,
+  AlertDialogClose,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import {
   EDITION_FORMATS,
@@ -13,6 +21,7 @@ import {
   type ReadState,
 } from "@/features/books/schemas";
 import type { Shelf, Tag } from "@/features/shelves/server/queries";
+import { useOfferUndo } from "@/features/undo/components/undo-toast";
 import { cn } from "@/lib/utils";
 
 import {
@@ -26,10 +35,13 @@ import {
 import {
   createRuleAction,
   deleteRuleAction,
+  previewRulesAction,
   type RuleActionResult,
   runRulesNowAction,
   toggleRuleAction,
 } from "../server/actions";
+
+type RuleActionError = Extract<RuleActionResult, { status: "error" }>;
 
 export function RulesManager({
   rules,
@@ -83,12 +95,15 @@ export function RulesManager({
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  /** How many books a run would change, while asking whether to go ahead. */
+  const [confirm, setConfirm] = useState({ open: false, books: 0 });
+  const offerUndo = useOfferUndo();
 
   const canCreate = manualShelves.length > 0 || tags.length > 0;
 
-  function run(
-    action: () => Promise<RuleActionResult>,
-    after?: (res: Extract<RuleActionResult, { status: "saved" }>) => void,
+  function run<T extends { status: "saved" }>(
+    action: () => Promise<T | RuleActionError>,
+    after?: (result: T) => void,
   ) {
     setError(null);
     setNotice(null);
@@ -99,6 +114,22 @@ export function RulesManager({
       } else {
         after?.(result);
       }
+    });
+  }
+
+  /** Say what would change before anything does. */
+  function askToRun() {
+    run(previewRulesAction, ({ books }) => {
+      if (books === 0) setNotice(t("applied", { count: 0 }));
+      else setConfirm({ open: true, books });
+    });
+  }
+
+  function runNow() {
+    setConfirm((current) => ({ ...current, open: false }));
+    run(runRulesNowAction, ({ books, undo }) => {
+      setNotice(t("applied", { count: books }));
+      offerUndo(undo);
     });
   }
 
@@ -199,11 +230,7 @@ export function RulesManager({
               variant="outline"
               size="sm"
               disabled={pending}
-              onClick={() =>
-                run(runRulesNowAction, (res) => {
-                  setNotice(t("applied", { count: res.applied ?? 0 }));
-                })
-              }
+              onClick={askToRun}
               className="h-9 gap-1.5 rounded-xl px-3"
             >
               <Play className="size-3.5" aria-hidden />
@@ -483,6 +510,30 @@ export function RulesManager({
           ))}
         </ul>
       )}
+
+      <AlertDialog
+        open={confirm.open}
+        onOpenChange={(open) => setConfirm((current) => ({ ...current, open }))}
+      >
+        <AlertDialogContent>
+          <AlertDialogTitle>{t("confirm.title")}</AlertDialogTitle>
+          <AlertDialogDescription>
+            {t("confirm.body", { count: confirm.books })}
+          </AlertDialogDescription>
+          <AlertDialogFooter>
+            <AlertDialogClose
+              render={
+                <Button variant="ghost" className="h-10 rounded-xl px-4" />
+              }
+            >
+              {t("form.cancel")}
+            </AlertDialogClose>
+            <Button className="h-10 rounded-xl px-4" onClick={runNow}>
+              {t("confirm.run")}
+            </Button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </section>
   );
 }

@@ -3,6 +3,7 @@
 import { after } from "next/server";
 import { getTranslations } from "next-intl/server";
 
+import { runRules } from "@/features/automation/server/engine";
 import { refreshLibrary, signedInClient } from "@/features/books/server/guard";
 import { getShelfKeys } from "@/features/books/server/queries";
 import { enrichEdition } from "@/features/metadata/server/enrich";
@@ -30,13 +31,16 @@ export async function getImportKeysAction(): Promise<ImportKeys> {
   return getShelfKeys(session.supabase);
 }
 
-export type ImportBatchResult = ActionResult<{
-  status: "imported";
-  added: number;
-  /** Already on the shelf (same ISBN-13): left as they were. */
-  alreadyThere: number;
-  undoId: string | null;
-}>;
+export type ImportBatchResult = ActionResult<
+  {
+    status: "imported";
+    added: number;
+    /** Already on the shelf (same ISBN-13): left as they were. */
+    alreadyThere: number;
+    undoId: string | null;
+  },
+  "tooMany"
+>;
 
 /**
  * Add one batch of books from a Goodreads or StoryGraph export. Every batch of
@@ -85,6 +89,7 @@ export async function importBooksAction(
   }
 
   const inserted = await insertBatch(supabase, books);
+  if (inserted === "full") return { status: "error", reason: "tooMany" };
   if (!inserted) return { status: "error", reason: "generic" };
 
   // One undo entry for the whole import: the first batch makes it, later ones add to it.
@@ -125,6 +130,12 @@ export async function importBooksAction(
     );
     undoId = offer?.id ?? null;
   }
+
+  // Undoing the import removes its books, and with them whatever rules added.
+  await runRules(supabase, {
+    trigger: "book_added",
+    workIds: inserted.workIds,
+  });
 
   // Fill gaps (covers, descriptions) from the catalogues after replying.
   const toEnrich = inserted.editionsWithIsbn.slice(0, ENRICH_PER_BATCH);

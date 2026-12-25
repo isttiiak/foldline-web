@@ -2,6 +2,7 @@
 
 import { getTranslations } from "next-intl/server";
 
+import { runRules } from "@/features/automation/server/engine";
 import { deleteWorks } from "@/features/books/server/delete";
 import {
   refreshLibrary,
@@ -131,11 +132,18 @@ export async function bulkSetStateAction(input: unknown): Promise<BulkResult> {
     created = data.map((read) => read.id);
   }
 
+  // What rules change goes into the same undo.
+  const byRules = await runRules(supabase, {
+    trigger: "read_state_changed",
+    workIds: workIds.filter((id) => current.get(id)?.state !== state),
+  });
+
   const changed = before.length + created.length;
   return done(supabase, changed, t("state", { count: changed }), {
     ...emptyBulk(),
     reads: before,
     createdReads: created,
+    ...byRules,
   });
 }
 
@@ -196,9 +204,14 @@ export async function bulkTagAction(input: unknown): Promise<BulkResult> {
         .insert(add);
       if (insertError) return failed("tag", insertError.message);
     }
+    const byRules = await runRules(supabase, {
+      trigger: "book_tagged",
+      workIds: add.map((row) => row.work_id),
+    });
     return done(supabase, add.length, t("tagged", { count: add.length }), {
       ...empty,
-      addedTags: add,
+      ...byRules,
+      addedTags: [...add, ...byRules.addedTags],
     });
   }
 

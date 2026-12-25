@@ -8,8 +8,8 @@ import {
   bookMarkdown,
   booksMarkdownZip,
   type MarkdownLabels,
-  slug,
 } from "./markdown";
+import { slug } from "./slug";
 
 const at = "2026-01-01T00:00:00Z";
 const base = { user_id: "u", created_at: at, updated_at: at };
