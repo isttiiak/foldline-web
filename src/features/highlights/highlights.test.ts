@@ -76,9 +76,9 @@ describe("filterHighlights", () => {
     expect(
       filterHighlights(items, { query: "adarsha" }).map((i) => i.id),
     ).toEqual(["1"]);
-    expect(
-      filterHighlights(items, { query: "আদর্শ" }).map((i) => i.id),
-    ).toEqual(["1"]);
+    expect(filterHighlights(items, { query: "আদর্শ" }).map((i) => i.id)).toEqual(
+      ["1"],
+    );
     expect(filterHighlights(items, { query: "রেনসি" })).toEqual([]);
     expect(
       filterHighlights(items, { query: "chapter" }).map((i) => i.id),
