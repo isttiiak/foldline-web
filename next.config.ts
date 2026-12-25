@@ -53,6 +53,8 @@ const nextConfig: NextConfig = {
       Errors: { site: Errors.site },
     }),
   },
+  // One very large book of a restore; most requests stay well under the usual 1 MB.
+  experimental: { serverActions: { bodySizeLimit: "4mb" } },
   // Keep the dev-only Next.js badge clear of the sidebar Sign out button.
   devIndicators: { position: "bottom-right" },
   async headers() {

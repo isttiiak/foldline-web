@@ -3,9 +3,10 @@ import "server-only";
 import { pruneAuthors } from "@/features/books/server/authors";
 import { removeCoverFiles } from "@/features/books/server/covers";
 import type { Supabase } from "@/features/books/server/guard";
+import { settingsObject } from "@/features/profile/server/settings";
 import { MAX_UNDO_ENTRIES } from "@/lib/limits";
 import type { Database, Json } from "@/lib/supabase/database.types";
-import { chunkItems } from "@/lib/supabase/paginate";
+import { chunkItems, fetchAllPages } from "@/lib/supabase/paginate";
 
 import {
   type BulkPayload,
@@ -306,33 +307,140 @@ async function undoMergeEditions(
   );
 }
 
+/** The ids among these that `inUse` finds nothing for. */
+async function unused(
+  ids: string[],
+  inUse: (batch: string[]) => Promise<(string | null)[] | null>,
+): Promise<string[]> {
+  const used = new Set<string | null>();
+  for (const batch of chunkItems(ids, IN_CHUNK_SIZE)) {
+    const found = await inUse(batch);
+    // Not knowing means keeping.
+    if (!found) return [];
+    for (const id of found) used.add(id);
+  }
+  return ids.filter((id) => !used.has(id));
+}
+
+/** Empty the profile details a restore filled, unless the reader changed them since. */
+async function undoProfile(
+  supabase: Supabase,
+  filled: ImportPayload["profile"],
+): Promise<void> {
+  if (Object.keys(filled).length === 0) return;
+  const { data: row } = await supabase
+    .from("profiles")
+    .select("id, bio, preferred_formats, favourite_genres, settings")
+    .maybeSingle();
+  if (!row) return;
+  const settings = { ...settingsObject(row.settings) };
+  const same = (name: string, now: unknown) =>
+    name in filled && JSON.stringify(filled[name]) === JSON.stringify(now);
+  if (same("rating_scale", settings.rating_scale)) delete settings.rating_scale;
+  const { error } = await supabase
+    .from("profiles")
+    .update({
+      settings,
+      ...(same("bio", row.bio) && { bio: null }),
+      ...(same("preferred_formats", row.preferred_formats) && {
+        preferred_formats: [],
+      }),
+      ...(same("favourite_genres", row.favourite_genres) && {
+        favourite_genres: [],
+      }),
+    })
+    .eq("id", row.id);
+  if (error) console.error(`[undo] profile failed: ${error.message}`);
+}
+
 async function undoImport(
   supabase: Supabase,
   p: ImportPayload,
 ): Promise<boolean> {
-  const deleted = await steps(() =>
-    forEachChunk(p.workIds, IN_CHUNK_SIZE, (ids) =>
-      supabase.from("works").delete().in("id", ids),
-    ),
+  // Cover photos added since are files of their own: they do not go with the books.
+  const covers: (string | null)[] = [];
+  for (const batch of chunkItems(p.workIds, IN_CHUNK_SIZE)) {
+    const { data, error } = await supabase
+      .from("editions")
+      .select("cover_storage_path")
+      .in("work_id", batch)
+      .not("cover_storage_path", "is", null);
+    if (error) return false;
+    covers.push(...data.map((row) => row.cover_storage_path));
+  }
+  const deleted = await steps(
+    () =>
+      forEachChunk(p.ruleIds, IN_CHUNK_SIZE, (ids) =>
+        supabase.from("automation_rules").delete().in("id", ids),
+      ),
+    () =>
+      forEachChunk(p.goalIds, IN_CHUNK_SIZE, (ids) =>
+        supabase.from("reading_goals").delete().in("id", ids),
+      ),
+    () =>
+      forEachChunk(p.workIds, IN_CHUNK_SIZE, (ids) =>
+        supabase.from("works").delete().in("id", ids),
+      ),
   );
   if (!deleted) return false;
-
-  await pruneAuthors(supabase, p.authorIds);
-  if (p.tagIds.length > 0) {
-    // Tags the import created and nothing else uses any more.
-    const used = new Set<string>();
-    for (const batch of chunkItems(p.tagIds, IN_CHUNK_SIZE)) {
-      const { data } = await supabase
-        .from("work_tags")
-        .select("tag_id")
-        .in("tag_id", batch);
-      for (const row of data ?? []) used.add(row.tag_id);
-    }
-    const unused = p.tagIds.filter((id) => !used.has(id));
-    await forEachChunk(unused, IN_CHUNK_SIZE, (ids) =>
-      supabase.from("tags").delete().in("id", ids),
-    );
+  for (const batch of chunkItems(covers, IN_CHUNK_SIZE)) {
+    await removeCoverFiles(supabase, batch);
   }
+  await pruneAuthors(supabase, p.authorIds);
+
+  // What the import created and nothing else uses any more.
+  const tags = await unused(p.tagIds, async (batch) => {
+    const { data } = await supabase
+      .from("work_tags")
+      .select("tag_id")
+      .in("tag_id", batch);
+    return data && data.map((row) => row.tag_id);
+  });
+  const shelves = await unused(p.shelfIds, async (batch) => {
+    const { data } = await supabase
+      .from("shelf_items")
+      .select("shelf_id")
+      .in("shelf_id", batch);
+    return data && data.map((row) => row.shelf_id);
+  });
+  const statuses = await unused(p.statusIds, async (batch) => {
+    const { data } = await supabase
+      .from("reads")
+      .select("custom_status_id")
+      .in("custom_status_id", batch);
+    return data && data.map((row) => row.custom_status_id);
+  });
+  const fields = await unused(p.fieldIds, async () => {
+    const { data, error } = await fetchAllPages((from, to) =>
+      supabase
+        .from("works")
+        .select("custom_values")
+        .order("id")
+        .range(from, to),
+    );
+    return error
+      ? null
+      : data.flatMap((row) => Object.keys(settingsObject(row.custom_values)));
+  });
+  await steps(
+    () =>
+      forEachChunk(tags, IN_CHUNK_SIZE, (ids) =>
+        supabase.from("tags").delete().in("id", ids),
+      ),
+    () =>
+      forEachChunk(shelves, IN_CHUNK_SIZE, (ids) =>
+        supabase.from("shelves").delete().in("id", ids),
+      ),
+    () =>
+      forEachChunk(statuses, IN_CHUNK_SIZE, (ids) =>
+        supabase.from("custom_statuses").delete().in("id", ids),
+      ),
+    () =>
+      forEachChunk(fields, IN_CHUNK_SIZE, (ids) =>
+        supabase.from("custom_fields").delete().in("id", ids),
+      ),
+  );
+  await undoProfile(supabase, p.profile);
   return true;
 }
 

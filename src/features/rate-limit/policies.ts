@@ -98,6 +98,20 @@ export const RATE_LIMITS = {
     limit: 150,
     windowSeconds: 600,
   },
+  // Restoring an export: one call per request of up to 100 books.
+  restoreLibrary: {
+    name: "restore-library",
+    per: "user",
+    limit: 400,
+    windowSeconds: 600,
+  },
+  // Photos of a restore, one at a time.
+  restorePhotos: {
+    name: "restore-photos",
+    per: "user",
+    limit: 2000,
+    windowSeconds: 3600,
+  },
   // Creating, changing, hiding and removing reading goals.
   goalEdit: {
     name: "goal-edit",
