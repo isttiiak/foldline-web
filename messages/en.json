@@ -687,7 +687,7 @@
       "where": {
         "title": "Where your data lives",
         "body": [
-          "Your account and library are stored with Supabase, our database provider, in their Singapore region. The website is served by Vercel. Encrypted weekly backups are kept in a private GitHub repository for up to 90 days.",
+          "Your account and library are stored with Supabase, our database provider, in their Tokyo region. The website is served by Vercel. Encrypted weekly backups are kept in a private GitHub repository for up to 90 days.",
           "These providers process data only so Foldline can work. Each row of your data is locked to your account, so no other user can read it."
         ]
       },
