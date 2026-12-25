@@ -1,5 +1,6 @@
 import "server-only";
 
+import { runRules } from "@/features/automation/server/engine";
 import type { Supabase } from "@/features/books/server/guard";
 import { type ActionResult, invalidFields } from "@/lib/action-result";
 
@@ -46,7 +47,9 @@ export async function logProgressEntry(
 
   const { data: read, error: readError } = await supabase
     .from("reads")
-    .select("id, state, started_on, editions(page_count, duration_minutes)")
+    .select(
+      "id, work_id, state, started_on, editions(page_count, duration_minutes)",
+    )
     .eq("id", entry.readId)
     .maybeSingle();
   if (readError) {
@@ -92,6 +95,12 @@ export async function logProgressEntry(
       .eq("id", read.id);
     if (stateError) {
       console.error(`[progress] start read failed: ${stateError.message}`);
+    } else {
+      await runRules(supabase, {
+        trigger: "read_state_changed",
+        workIds: [read.work_id],
+        readId: read.id,
+      });
     }
   }
 

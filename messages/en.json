@@ -1600,6 +1600,12 @@
     "add": "Add rule",
     "runNow": "Run rules now",
     "applied": "{count, plural, =0 {Everything already matches your rules.} one {Updated # book.} other {Updated # books.}}",
+    "confirm": {
+      "title": "Run your rules on the whole library?",
+      "body": "{count, plural, one {This changes # book.} other {This changes # books.}} Books you moved by hand may move again. You can undo it for a day.",
+      "run": "Run rules"
+    },
+    "undoLabel": "{count, plural, one {Ran your rules on # book} other {Ran your rules on # books}}",
     "empty": "No rules yet. Create one to sort books quietly as you read.",
     "needShelvesOrTags": "Create a manual shelf or a tag above first, then add a rule here.",
     "enabled": "Active",

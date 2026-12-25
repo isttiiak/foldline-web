@@ -10,13 +10,24 @@ export type RuleBookContext = {
   shelfIds: readonly string[];
 };
 
+/**
+ * Whether a rule applies to a book. `trigger` is what just happened to the book,
+ * or "now" when the reader runs their rules over the library: then a rule looks
+ * at the books its own "When" could have happened to.
+ */
 export function matchesRule(
   rule: Pick<AutomationRule, "enabled" | "trigger" | "conditions">,
-  trigger: RuleTrigger,
+  trigger: RuleTrigger | "now",
   context: RuleBookContext,
 ): boolean {
   if (!rule.enabled) return false;
-  if (rule.trigger !== trigger) return false;
+  if (trigger !== "now" && rule.trigger !== trigger) return false;
+  if (rule.trigger === "book_tagged" && context.tagIds.length === 0) {
+    return false;
+  }
+  if (rule.trigger === "read_state_changed" && context.state === null) {
+    return false;
+  }
 
   const { state, tagId, format } = rule.conditions;
   if (state && context.state !== state) return false;
@@ -32,7 +43,7 @@ export function matchesRule(
  */
 export function planRuleActions(
   rules: readonly AutomationRule[],
-  trigger: RuleTrigger,
+  trigger: RuleTrigger | "now",
   context: RuleBookContext,
 ): RuleAction[] {
   const seen = new Set<string>();

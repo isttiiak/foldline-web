@@ -60,6 +60,18 @@ describe("rule evaluation", () => {
     ).toBe(false);
   });
 
+  it("run now, looks only at books its own When could have happened to", () => {
+    const anyBook = { state: null, tagId: null, format: null };
+    const bare = { ...context, state: null, tagIds: [] };
+    const now = (trigger: AutomationRule["trigger"], book: RuleBookContext) =>
+      matchesRule({ ...rule, trigger, conditions: anyBook }, "now", book);
+    expect(now("book_tagged", context)).toBe(true);
+    expect(now("book_tagged", bare)).toBe(false);
+    expect(now("read_state_changed", context)).toBe(true);
+    expect(now("read_state_changed", bare)).toBe(false);
+    expect(now("book_added", bare)).toBe(true);
+  });
+
   it("skips already-applied actions and deduplicates repeated actions", () => {
     const rules: AutomationRule[] = [
       rule,

@@ -1,208 +1,238 @@
 import "server-only";
 
-import type { EditionFormat, ReadState } from "@/features/books/schemas";
 import type { Supabase } from "@/features/books/server/guard";
 import { newestReadFirst } from "@/features/reads/order";
-import { fetchAllPages } from "@/lib/supabase/paginate";
+import type { BulkPayload } from "@/features/undo/schemas";
+import { chunkItems, fetchAllPages } from "@/lib/supabase/paginate";
 
 import { planRuleActions, type RuleBookContext } from "../evaluate";
-import type { AutomationRule, RuleAction, RuleTrigger } from "../schemas";
+import type { AutomationRule, RuleTrigger } from "../schemas";
 import { getAutomationRules } from "./queries";
 
-export type RuleEvent = {
-  trigger: RuleTrigger;
-  workId: string;
-  state?: ReadState | null;
-  format?: EditionFormat | null;
-};
+/** What rules changed, in the shape a bulk undo puts back. */
+export type RuleChanges = Pick<
+  BulkPayload,
+  "addedTags" | "addedShelfItems" | "removedShelfItems"
+>;
 
-async function applyActionsForWork(
+const IDS_PER_READ = 100;
+const ROWS_PER_WRITE = 500;
+
+export const noChanges = (): RuleChanges => ({
+  addedTags: [],
+  addedShelfItems: [],
+  removedShelfItems: [],
+});
+
+/** How many different books these changes touch. */
+export function booksChanged(changes: RuleChanges): number {
+  return new Set(
+    [
+      ...changes.addedTags,
+      ...changes.addedShelfItems,
+      ...changes.removedShelfItems,
+    ].map((row) => row.work_id),
+  ).size;
+}
+
+/** Rules whose shelf or tag still exists; the others have nothing to act on. */
+async function withLiveTargets(
   supabase: Supabase,
-  workId: string,
-  actions: readonly RuleAction[],
-  userId?: string,
-): Promise<number> {
-  let applied = 0;
-  for (const action of actions) {
-    if (action.type === "add_to_shelf") {
-      const { error } = await supabase.from("shelf_items").insert({
-        ...(userId ? { user_id: userId } : {}),
-        work_id: workId,
-        shelf_id: action.shelfId,
-      });
-      if (!error) applied += 1;
-    } else if (action.type === "remove_from_shelf") {
-      const { error } = await supabase
+  rules: AutomationRule[],
+): Promise<AutomationRule[]> {
+  const tagIds = rules.flatMap(({ action }) =>
+    action.type === "add_tag" ? [action.tagId] : [],
+  );
+  const shelfIds = rules.flatMap(({ action }) =>
+    action.type === "add_tag" ? [] : [action.shelfId],
+  );
+  const [tags, shelves] = await Promise.all([
+    tagIds.length
+      ? supabase.from("tags").select("id").in("id", tagIds)
+      : { data: [], error: null },
+    shelfIds.length
+      ? supabase
+          .from("shelves")
+          .select("id")
+          .eq("kind", "manual")
+          .in("id", shelfIds)
+      : { data: [], error: null },
+  ]);
+  const error = tags.error ?? shelves.error;
+  if (error) throw new Error(`targets read failed: ${error.message}`);
+  const live = new Set(
+    [...(tags.data ?? []), ...(shelves.data ?? [])].map((row) => row.id),
+  );
+  return rules.filter(({ action }) =>
+    live.has(action.type === "add_tag" ? action.tagId : action.shelfId),
+  );
+}
+
+/** The books as rules see them: these ones, or the whole library. */
+async function readContexts(
+  supabase: Supabase,
+  workIds: readonly string[] | "all",
+): Promise<(RuleBookContext & { readId: string | null })[]> {
+  const books = () =>
+    supabase
+      .from("works")
+      .select(
+        `id,
+         editions!editions_work_id_user_id_fkey(id, format, created_at),
+         reads(id, state, edition_id, created_at, started_on, finished_on, stopped_on),
+         work_tags(tag_id),
+         shelf_items(shelf_id)`,
+      )
+      .order("id");
+  const pages =
+    workIds === "all"
+      ? [await fetchAllPages((from, to) => books().range(from, to))]
+      : await Promise.all(
+          chunkItems(workIds, IDS_PER_READ).map((ids) => books().in("id", ids)),
+        );
+
+  return pages.flatMap(({ data, error }) => {
+    if (error) throw new Error(`books read failed: ${error.message}`);
+    return (data ?? []).map((work) => {
+      const current = [...work.reads].sort(newestReadFirst)[0];
+      const editions = [...work.editions].sort((a, b) =>
+        a.created_at.localeCompare(b.created_at),
+      );
+      const edition =
+        editions.find((e) => e.id === current?.edition_id) ?? editions[0];
+      return {
+        workId: work.id,
+        readId: current?.id ?? null,
+        state: current?.state ?? null,
+        format: edition?.format ?? null,
+        tagIds: work.work_tags.map((row) => row.tag_id),
+        shelfIds: work.shelf_items.map((row) => row.shelf_id),
+      };
+    });
+  });
+}
+
+/** What the rules would change on these books. Nothing is written. */
+async function planChanges(
+  supabase: Supabase,
+  rules: AutomationRule[],
+  trigger: RuleTrigger | "now",
+  workIds: readonly string[] | "all",
+  readId?: string,
+): Promise<RuleChanges> {
+  const planned = noChanges();
+  const live = await withLiveTargets(supabase, rules);
+  if (live.length === 0) return planned;
+  for (const context of await readContexts(supabase, workIds)) {
+    // An earlier read changed: the book itself is where it was.
+    if (readId !== undefined && context.readId !== readId) continue;
+    const work_id = context.workId;
+    for (const action of planRuleActions(live, trigger, context)) {
+      if (action.type === "add_tag") {
+        planned.addedTags.push({ work_id, tag_id: action.tagId });
+      } else if (action.type === "add_to_shelf") {
+        planned.addedShelfItems.push({ work_id, shelf_id: action.shelfId });
+      } else {
+        planned.removedShelfItems.push({ work_id, shelf_id: action.shelfId });
+      }
+    }
+  }
+  return planned;
+}
+
+/**
+ * Write planned changes in batches. Returns the rows that really changed: a
+ * failed batch is logged and left out, so an undo never touches it.
+ */
+async function writeChanges(
+  supabase: Supabase,
+  planned: RuleChanges,
+): Promise<RuleChanges> {
+  const done = noChanges();
+  const failed = (what: string, message: string) =>
+    console.error(`[automation] ${what} failed: ${message}`);
+
+  for (const rows of chunkItems(planned.addedTags, ROWS_PER_WRITE)) {
+    const { data, error } = await supabase
+      .from("work_tags")
+      .upsert(rows, { ignoreDuplicates: true })
+      .select("work_id, tag_id");
+    if (error) failed("tagging", error.message);
+    else done.addedTags.push(...data);
+  }
+  for (const rows of chunkItems(planned.addedShelfItems, ROWS_PER_WRITE)) {
+    const { data, error } = await supabase
+      .from("shelf_items")
+      .upsert(rows, { ignoreDuplicates: true })
+      .select("work_id, shelf_id");
+    if (error) failed("shelving", error.message);
+    else done.addedShelfItems.push(...data);
+  }
+  const byShelf = new Map<string, string[]>();
+  for (const { shelf_id, work_id } of planned.removedShelfItems) {
+    byShelf.set(shelf_id, [...(byShelf.get(shelf_id) ?? []), work_id]);
+  }
+  for (const [shelfId, workIds] of byShelf) {
+    for (const ids of chunkItems(workIds, IDS_PER_READ)) {
+      const { data, error } = await supabase
         .from("shelf_items")
         .delete()
-        .eq("work_id", workId)
-        .eq("shelf_id", action.shelfId);
-      if (!error) applied += 1;
-    } else if (action.type === "add_tag") {
-      const { error } = await supabase.from("work_tags").insert({
-        ...(userId ? { user_id: userId } : {}),
-        work_id: workId,
-        tag_id: action.tagId,
-      });
-      if (!error) applied += 1;
+        .eq("shelf_id", shelfId)
+        .in("work_id", ids)
+        .select("work_id, shelf_id");
+      if (error) failed("unshelving", error.message);
+      else done.removedShelfItems.push(...data);
     }
   }
-  return applied;
-}
-
-async function loadWorkContext(
-  supabase: Supabase,
-  workId: string,
-  override?: { state?: ReadState | null; format?: EditionFormat | null },
-): Promise<RuleBookContext> {
-  const [readsRes, editionsRes, tagsRes, shelvesRes] = await Promise.all([
-    supabase
-      .from("reads")
-      .select(
-        "state, edition_id, created_at, started_on, finished_on, stopped_on",
-      )
-      .eq("work_id", workId),
-    supabase
-      .from("editions")
-      .select("id, format, created_at")
-      .eq("work_id", workId)
-      .order("created_at", { ascending: true }),
-    supabase.from("work_tags").select("tag_id").eq("work_id", workId),
-    supabase.from("shelf_items").select("shelf_id").eq("work_id", workId),
-  ]);
-
-  const sortedReads = [...(readsRes.data ?? [])].sort(newestReadFirst);
-  const currentRead = sortedReads[0] ?? null;
-  const editions = editionsRes.data ?? [];
-  const primaryEdition =
-    editions.find((e) => e.id === currentRead?.edition_id) ?? editions[0];
-
-  return {
-    workId,
-    state:
-      override?.state !== undefined
-        ? override.state
-        : (currentRead?.state ?? null),
-    format:
-      override?.format !== undefined
-        ? override.format
-        : (primaryEdition?.format ?? null),
-    tagIds: (tagsRes.data ?? []).map((r) => r.tag_id),
-    shelfIds: (shelvesRes.data ?? []).map((r) => r.shelf_id),
-  };
+  return done;
 }
 
 /**
- * Evaluate enabled automation rules for one book after an event. Fails soft
- * when migration 0015 is not yet applied or when a target shelf/tag is gone.
+ * Run the reader's rules on books something just happened to, and return what
+ * they changed. Never throws: the reader's own change stands even when a rule
+ * cannot run. A tag added here does not set off other rules. With a `readId`,
+ * nothing runs unless that is the book's current read.
  */
-export async function runAutomationRules(
+export async function runRules(
   supabase: Supabase,
-  event: RuleEvent,
-): Promise<number> {
-  const rules = (await getAutomationRules(supabase)).filter(
-    (rule) => rule.enabled && rule.trigger === event.trigger,
-  );
-  if (rules.length === 0) return 0;
-
-  const context = await loadWorkContext(supabase, event.workId, {
-    state: event.state,
-    format: event.format,
-  });
-  const actions = planRuleActions(rules, event.trigger, context);
-  if (actions.length === 0) return 0;
-
-  return applyActionsForWork(supabase, event.workId, actions);
+  event: {
+    trigger: RuleTrigger;
+    workIds: readonly string[];
+    readId?: string;
+  },
+): Promise<RuleChanges> {
+  try {
+    if (event.workIds.length === 0) return noChanges();
+    const rules = (await getAutomationRules(supabase)).filter(
+      (rule) => rule.enabled && rule.trigger === event.trigger,
+    );
+    if (rules.length === 0) return noChanges();
+    return await writeChanges(
+      supabase,
+      await planChanges(
+        supabase,
+        rules,
+        event.trigger,
+        event.workIds,
+        event.readId,
+      ),
+    );
+  } catch (error) {
+    console.error("[automation] rules did not run:", error);
+    return noChanges();
+  }
 }
 
-/**
- * Reconcile a set of enabled rules across one reader's existing library.
- * Used both by the explicit "Run rules now" button and the cron reconciler.
- */
-export async function reconcileRulesForLibrary(
+/** What "Run rules now" would change across the whole library. Throws when it cannot tell. */
+export async function previewRules(supabase: Supabase): Promise<RuleChanges> {
+  const rules = (await getAutomationRules(supabase)).filter((r) => r.enabled);
+  if (rules.length === 0) return noChanges();
+  return planChanges(supabase, rules, "now", "all");
+}
+
+/** Run every active rule across the whole library, because the reader asked. */
+export async function runRulesOnLibrary(
   supabase: Supabase,
-  rules: readonly AutomationRule[],
-  userId?: string,
-): Promise<number> {
-  const active = rules.filter((r) => r.enabled);
-  if (active.length === 0) return 0;
-
-  let worksQuery = supabase
-    .from("works")
-    .select(
-      `id,
-       editions!editions_work_id_user_id_fkey(id, format, created_at),
-       reads(state, edition_id, created_at, started_on, finished_on, stopped_on)`,
-    )
-    .order("id");
-  if (userId) worksQuery = worksQuery.eq("user_id", userId);
-
-  let tagsQuery = supabase
-    .from("work_tags")
-    .select("work_id, tag_id")
-    .order("work_id");
-  if (userId) tagsQuery = tagsQuery.eq("user_id", userId);
-
-  let shelvesQuery = supabase
-    .from("shelf_items")
-    .select("work_id, shelf_id")
-    .order("work_id");
-  if (userId) shelvesQuery = shelvesQuery.eq("user_id", userId);
-
-  const [worksRes, tagsRes, shelvesRes] = await Promise.all([
-    fetchAllPages((from, to) => worksQuery.range(from, to)),
-    fetchAllPages((from, to) => tagsQuery.range(from, to)),
-    fetchAllPages((from, to) => shelvesQuery.range(from, to)),
-  ]);
-
-  if (worksRes.error) return 0;
-
-  const tagsByWork = new Map<string, string[]>();
-  for (const row of tagsRes.data) {
-    tagsByWork.set(row.work_id, [
-      ...(tagsByWork.get(row.work_id) ?? []),
-      row.tag_id,
-    ]);
-  }
-  const shelvesByWork = new Map<string, string[]>();
-  for (const row of shelvesRes.data) {
-    shelvesByWork.set(row.work_id, [
-      ...(shelvesByWork.get(row.work_id) ?? []),
-      row.shelf_id,
-    ]);
-  }
-
-  let applied = 0;
-  for (const work of worksRes.data) {
-    const sortedReads = [...work.reads].sort(newestReadFirst);
-    const current = sortedReads[0] ?? null;
-    const editions = [...work.editions].sort((a, b) =>
-      a.created_at.localeCompare(b.created_at),
-    );
-    const edition =
-      editions.find((e) => e.id === current?.edition_id) ?? editions[0];
-
-    const context: RuleBookContext = {
-      workId: work.id,
-      state: current?.state ?? null,
-      format: edition?.format ?? null,
-      tagIds: tagsByWork.get(work.id) ?? [],
-      shelfIds: shelvesByWork.get(work.id) ?? [],
-    };
-
-    // During reconciliation, evaluate rules regardless of which trigger created them.
-    const asMatchingTrigger = active.map((r) => ({
-      ...r,
-      trigger: "read_state_changed" as const,
-    }));
-    const actions = planRuleActions(
-      asMatchingTrigger,
-      "read_state_changed",
-      context,
-    );
-    if (actions.length > 0) {
-      applied += await applyActionsForWork(supabase, work.id, actions, userId);
-    }
-  }
-  return applied;
+): Promise<RuleChanges> {
+  return writeChanges(supabase, await previewRules(supabase));
 }

@@ -13,7 +13,7 @@ import { getSessionUser } from "@/lib/auth";
 import { uniqueNames } from "@/lib/text";
 import { createClient } from "@/lib/supabase/server";
 
-import { runAutomationRules } from "@/features/automation/server/engine";
+import { runRules } from "@/features/automation/server/engine";
 import { COVER_DESIGN_LOCK, randomDesign } from "@/features/covers/designs";
 
 import { lockedFields } from "../locks";
@@ -184,11 +184,9 @@ export async function addBookAction(
     ? (await uploadCover(supabase, user.id, result.editionId, cover)) !== null
     : true;
 
-  await runAutomationRules(supabase, {
+  await runRules(supabase, {
     trigger: "book_added",
-    workId: result.workId,
-    state: values.state,
-    format: values.format,
+    workIds: [result.workId],
   });
 
   revalidatePath("/app", "layout");
