@@ -35,6 +35,14 @@ describe("datesForState", () => {
     ).toEqual({ ...started, stopped_on: today });
   });
 
+  test("an added end is never before the start", () => {
+    const ahead = { ...none, started_on: "2026-10-02" };
+    expect(datesForState(ahead, "finished", today).finished_on).toBe(
+      "2026-10-02",
+    );
+    expect(datesForState(ahead, "dnf", today).stopped_on).toBe("2026-10-02");
+  });
+
   test("back to planned clears every date", () => {
     expect(
       datesForState({ ...started, finished_on: today }, "planned", today),

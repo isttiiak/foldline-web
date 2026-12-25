@@ -149,6 +149,11 @@ cascade`), its edition-less reads and copies, credits, tags and shelves to the k
   - Copyright-page OCR (`src/features/books/ocr/`): lazy-loaded `tesseract.js` (`eng+ben`)
     extracts ISBN (including Bengali digits), title, authors, publisher, year, edition statement,
     and language directly into `BookForm` for review.
+  - Both load their worker, WASM and language files from `/scan` on our own origin
+    (`src/features/books/scan/assets.ts`), never a CDN: the CSP allows none.
+    `scripts/copy-scan-assets.mjs` copies them from `node_modules` to `public/scan` (gitignored)
+    before `pnpm dev` and `pnpm build`. They are left out of the service worker's precache.
+    `tests/e2e/scanners.spec.ts` runs both engines under the CSP.
 - Photocards (`src/features/photocards/`): client-side 1080x1350 `<canvas>` PNG rendering for
   Book Cards and Quote Cards across four warm palettes (`sunrise`, `meadow`, `ember`, `parchment`)
   with `Noto Sans Bengali`, Download PNG, and Web Share API (`navigator.share`).
@@ -307,6 +312,12 @@ only, per-user limit `metadata-lookup`.
   batch again if a step fails. Fields from the file are locked like typed ones. All batches of one import
   share one `import` undo entry ("Undo import"). Up to 10 editions with an ISBN per batch are enriched in
   `after()`; the rest keep designed covers until refreshed.
+
+## Failed reads
+
+`getLibrary` and `getBook` throw when the database cannot be read, so `src/app/(app)/app/error.tsx`
+shows "Try again": an empty shelf only ever means "no books yet". `src/app/global-error.tsx` is the last
+resort when the root layout itself fails; `next.config.ts` inlines the few messages it needs.
 
 ## PWA and offline
 

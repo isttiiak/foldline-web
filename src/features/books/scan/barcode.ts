@@ -1,5 +1,7 @@
 import { toIsbn13 } from "@/features/metadata/isbn";
 
+import { SCAN_ASSETS } from "./assets";
+
 export type DetectedCode = {
   rawValue: string;
 };
@@ -53,6 +55,13 @@ export async function createIsbnDetector(): Promise<BarcodeDetectorLike> {
     }
   }
 
-  const { BarcodeDetector } = await import("barcode-detector/ponyfill");
+  const { BarcodeDetector, prepareZXingModule } =
+    await import("barcode-detector/ponyfill");
+  prepareZXingModule({
+    overrides: {
+      locateFile: (path: string, prefix: string) =>
+        path.endsWith(".wasm") ? `${SCAN_ASSETS}/${path}` : prefix + path,
+    },
+  });
   return new BarcodeDetector({ formats: ["ean_13", "ean_8"] });
 }

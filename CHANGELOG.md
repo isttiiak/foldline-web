@@ -212,6 +212,30 @@ Highlights, private year-end letters, in-browser scanning, shareable photocards,
 - `0015_automation_rules.sql`: `automation_rules` table with RLS and size bounds. Applied on dev
   and prod.
 
+## v1.4.1 (2026-12-25)
+
+Fixes only: scanning works on the live site, and a hiccup never looks like lost books.
+
+### Fixed
+
+- Scanning a copyright page was blocked on the live site by our own security policy. The OCR files, and
+  the barcode reader's, now come from Foldline itself instead of a CDN, so no third party is contacted
+  when you scan.
+- When your books cannot be read for a moment, you now see a calm page with "Try again" instead of an
+  empty shelf or "this book may have been removed". Unknown addresses get their own page too.
+- Changing the state of several books at once uses the date where you are, not the UTC date, and an end
+  date filled in for you is never earlier than the start.
+- The reading rhythm and "Possibly on your shelf twice" now cover libraries with more than 1,000 reads
+  or books.
+
+### Security
+
+- Next.js 16.5.3 and Zod 4.6.7, with fixes for published advisories.
+
+### Database migrations
+
+None.
+
 ## v0.10.0 (2026-10-15)
 
 A calm reading rhythm, and your library arranged your way.

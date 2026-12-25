@@ -20,6 +20,9 @@
 # production
 /build
 
+# scanner files copied from node_modules (scripts/copy-scan-assets.mjs)
+/public/scan/
+
 # misc
 .DS_Store
 *.pem
@@ -56,3 +59,6 @@ supabase/.branches/
 
 # personal one-off imports (real reading data, never commit)
 /supabase/personal/
+
+# written by `next dev`; CLAUDE.md already carries the same note
+/AGENTS.md

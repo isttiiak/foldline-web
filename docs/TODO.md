@@ -245,23 +245,33 @@ Done on 2026-12-15: Priority Queue items #4 through #9 (migrations `0014_highlig
 - Shareable Photocards (`src/features/photocards/`): client-side 1080x1350 PNG book cards and quote cards in four warm Foldline styles with `Noto Sans Bengali`, Download PNG, and Web Share API.
 - Rules engine (`src/features/automation/`, `/app/shelves` "Quiet rules", `/api/cron/rules`): user-created shelf/tag rules evaluated in TypeScript on read state changes, tagging, book creation, and on-demand reconciliation.
 
-Next: apply `0014_highlights.sql` and `0015_automation_rules.sql` on dev and prod, then review deferred items in `docs/ROADMAP.md` (Kindle `My Clippings.txt` import, resurfacing, shared Bengali catalogue).
+Done on 2026-12-25 (v1.4.1, no migration): scanner files self-hosted (`/scan`, see `docs/ARCHITECTURE.md`),
+error and not-found pages, bulk dates in the reader's time zone, rhythm and duplicates past 1,000 rows,
+Next.js 16.5.3. Signed-in e2e was NOT run: see the first item below.
 
-Next: the first unchecked item in "Priority queue" at the top of this file. After 1.0, a breaking change
-to exported data, the API or tokens needs a major version.
+Owner, before the next release:
 
-Later (owner deferred, needs more effort): **Bengali-aware search**. Design agreed 2026-10-03:
-`src/features/search/` with `romanize.ts` (Bangla script to Latin), `phonetic.ts` (coarse key: vowel length,
-aspirates, b/v, s/sh, ch), `match.ts` (token-wise fuzzy match and ranking), used in memory by the library
-page and the palette (also search `original_title` and `subtitle`; drop the DB `ilike`), plus romanised query
-variants for the Open Library search (it holds Bengali books in Latin spelling, e.g. "Adarsha Hindu Hotel";
-the Bangla-script title finds nothing). Limits: no Latin to Bangla suggestions without ML (opt-in AI, Phase 8).
-Tests with real titles from the owner's list (adarsha/adarsh/আদর্শ, productive/প্রোডাক্টিভ). No migration.
+- [ ] Check whether `.env.local` points at `ugfyxuhuxyzxxeckqgcx`. The live site uses that project, and the
+      signed-in e2e tests create and delete users. Do not run them until this is confirmed.
+- [ ] Check that `/privacy` still matches how backups and hosting are set up, then update its text.
+- [ ] Confirm the external scheduler for `/api/cron/keepalive` is running.
+- [ ] Review the GitHub repository settings (alerts, branch rules).
+
+Next batches (proposed 2026-12-25, one per session):
+
+1. [ ] Trust: signed-in e2e in CI against a local Supabase; Dependabot config; store the user id with queued
+       offline progress; offer the browser's time zone once (it defaults to UTC).
+2. [ ] Rules engine: also run on bulk changes, rereads, imports and progress that starts a book; respect each
+       rule's trigger in "Run rules now" and the cron, so a manual change is never undone.
+3. [ ] Scale: per-user row and file limits, a lighter library query, Google covers in photocards, cover photos
+       in the full export.
+4. [ ] Then the deferred items in `docs/ROADMAP.md`. After 1.0, a breaking change to exported data, the API or
+       tokens needs a major version.
 
 ## Known context
 
-- One Supabase project so far (`ugfyxuhuxyzxxeckqgcx`) acts as dev; a prod project comes
-  with the Vercel deploy. Migrations are applied by the owner in the SQL Editor
+- The live site uses Supabase project `ugfyxuhuxyzxxeckqgcx`. Earlier notes call the same project dev, so
+  whether a separate dev project exists needs confirming (see the owner list above). Migrations are applied by the owner in the SQL Editor
   (`docs/MIGRATIONS.md`); `create_profiles` is applied to dev.
 - Sign-in is Google only (`src/features/auth/config.ts`); magic link waits for custom SMTP.
 - `@swc/core` is pinned to 1.16.2 in `pnpm-workspace.yaml` (1.16.12 fails an ACL check on

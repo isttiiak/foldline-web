@@ -8,9 +8,11 @@ import {
   signedInClient,
   type Supabase,
 } from "@/features/books/server/guard";
+import { getProfile } from "@/features/profile/server/queries";
 import { RATE_LIMITS } from "@/features/rate-limit/policies";
 import { newestReadFirst } from "@/features/reads/order";
 import { datesForState } from "@/features/reads/transitions";
+import { todayIn } from "@/features/stats/server/queries";
 import {
   type BulkPayload,
   emptyBulk,
@@ -40,9 +42,6 @@ function failed(what: string, message: string) {
   console.error(`[bulk] ${what} failed: ${message}`);
   return generic;
 }
-
-/** Today in UTC, as the read editor uses it. */
-const utcToday = () => new Date().toISOString().slice(0, 10);
 
 async function session() {
   return signedInClient(RATE_LIMITS.bulkEdit);
@@ -85,7 +84,8 @@ export async function bulkSetStateAction(input: unknown): Promise<BulkResult> {
     if (!current.has(read.work_id)) current.set(read.work_id, read);
   }
 
-  const today = utcToday();
+  // The reader's own calendar day, not the server's.
+  const today = todayIn((await getProfile())?.timezone ?? "UTC");
   const before: ReadBefore[] = [];
   for (const workId of workIds) {
     const read = current.get(workId);

@@ -38,7 +38,8 @@ export function keepRelevantDates(
 
 /**
  * Dates after moving a read to `state` on `today` (the reader's local date):
- * existing dates are kept, a missing start or end becomes today.
+ * existing dates are kept, a missing start or end becomes today (an end is never
+ * before the start).
  */
 export function datesForState(
   current: ReadDates,
@@ -49,8 +50,10 @@ export function datesForState(
   if (state === "reading" || state === "resting") {
     next.started_on ??= today;
   }
-  if (state === "finished") next.finished_on ??= today;
-  if (state === "dnf") next.stopped_on ??= today;
+  const start = next.started_on;
+  const end = start && start > today ? start : today;
+  if (state === "finished") next.finished_on ??= end;
+  if (state === "dnf") next.stopped_on ??= end;
   return next;
 }
 
