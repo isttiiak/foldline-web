@@ -3,6 +3,7 @@
 import { refreshLibrary, signedInClient } from "@/features/books/server/guard";
 import { RATE_LIMITS } from "@/features/rate-limit/policies";
 import { type ActionResult, invalidFields } from "@/lib/action-result";
+import { isLimitError } from "@/lib/limits";
 
 import {
   highlightCreateSchema,
@@ -13,7 +14,7 @@ import {
 
 export type HighlightActionResult = ActionResult<
   { status: "saved"; id?: string },
-  "notReady"
+  "notReady" | "tooMany"
 >;
 
 const rateLimited = { status: "error", reason: "rateLimited" } as const;
@@ -22,6 +23,8 @@ const notReady = { status: "error", reason: "notReady" } as const;
 
 function failed(what: string, error: { code?: string; message: string }) {
   if (error.code === "PGRST205") return notReady;
+  if (isLimitError(error))
+    return { status: "error", reason: "tooMany" } as const;
   console.error(`[highlights] ${what} failed: ${error.message}`);
   return generic;
 }

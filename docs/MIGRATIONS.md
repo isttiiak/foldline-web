@@ -34,3 +34,4 @@ migration history does not know about SQL Editor runs.
 | 13  | `0013_security_hardening.sql`      | size/shape bounds on `profiles`/`works`/`editions`/`authors` and `anon` revoke on `profiles` | [x] | [x]  |
 | 14  | `0014_highlights.sql`              | `highlights` (quotes, notes, bookmarks per book/read, tags, RLS)                             | [x] | [x]  |
 | 15  | `0015_automation_rules.sql`        | `automation_rules` (user-made shelf and tag rules, RLS)                                      | [x] | [x]  |
+| 16  | `0016_user_limits.sql`             | row limits per reader (triggers) and at most 1,000 cover photos each (Storage policy)        | [ ] | [ ]  |

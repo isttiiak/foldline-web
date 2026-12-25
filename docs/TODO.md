@@ -265,12 +265,16 @@ Done on 2026-12-25 (v1.6.0, no migration): rules run on every matching change (b
 
 - [ ] Remove the external scheduler job for `/api/cron/rules`, if there is one. Keep `/api/cron/keepalive`.
 
+Done on 2026-12-25 (v1.7.0, migration `0016_user_limits.sql`): limits per reader, a lighter library page, Google
+covers on book cards (`/api/covers`), "Your photos" download (see `docs/ARCHITECTURE.md`).
+
+- [ ] Run `0016_user_limits.sql` on dev, then prod, once CI is green, and tick it in `docs/MIGRATIONS.md`.
+
 Next batches (proposed 2026-12-25, one per session):
 
 1. [x] Trust (done 2026-12-25, v1.5.0).
 2. [x] Rules engine (done 2026-12-25, v1.6.0).
-3. [ ] Scale: per-user row and file limits, a lighter library query, Google covers in photocards, cover photos
-       in the full export.
+3. [x] Scale (done 2026-12-25, v1.7.0, migration 0016).
 4. [ ] Then the deferred items in `docs/ROADMAP.md`. After 1.0, a breaking change to exported data, the API or
        tokens needs a major version.
 

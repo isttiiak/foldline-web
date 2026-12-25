@@ -165,7 +165,7 @@ export type AddBookState =
   | { status: "duplicate"; title: string }
   | {
       status: "error";
-      reason: "invalid" | "generic" | "rateLimited";
+      reason: "invalid" | "generic" | "rateLimited" | "tooMany";
       fields?: AddBookField[];
     };
 

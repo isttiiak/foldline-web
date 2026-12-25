@@ -48,11 +48,11 @@ export function BookHero({
   const primary =
     book.editions.find((e) => e.id === edition?.id) ?? book.editions[0];
   // Another edition's cover stands in only if this one has no say in the matter.
-  const cover =
-    primary?.coverSrc ??
-    (primary?.designChosen
-      ? null
-      : (book.editions.find((e) => e.coverSrc)?.coverSrc ?? null));
+  const covered =
+    primary?.coverSrc || primary?.designChosen
+      ? primary
+      : book.editions.find((e) => e.coverSrc);
+  const cover = covered?.coverSrc ?? null;
 
   const facts = [
     edition && tFormats(edition.format),
@@ -212,7 +212,7 @@ export function BookHero({
             title: book.title,
             titleRomanized: book.titleRomanized,
             authors: book.authors,
-            coverUrl: cover,
+            coverUrl: covered?.cardCoverSrc ?? null,
             rating,
             finishedOn,
           },

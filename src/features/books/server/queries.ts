@@ -34,6 +34,8 @@ export type BookEdition = {
   boughtFrom: string | null;
   /** What to show: the reader's own photo first, then (unless a design was chosen) the catalogue cover. */
   coverSrc: string | null;
+  /** The same cover from an address a photocard may draw (some catalogues refuse). */
+  cardCoverSrc: string | null;
   hasOwnCover: boolean;
   /** Whether a catalogue cover exists (it can be chosen again after picking a design). */
   hasCatalogueCover: boolean;
@@ -151,32 +153,36 @@ export const getBook = cache(async function getBook(
     locks: work.field_locks,
     authors: named("author"),
     translators: named("translator"),
-    editions: editions.map((edition) => ({
-      id: edition.id,
-      format: edition.format,
-      title: edition.title,
-      subtitle: edition.subtitle,
-      isbn13: edition.isbn_13,
-      isbn10: edition.isbn_10,
-      publisher: edition.publisher,
-      editionStatement: edition.edition_statement,
-      publishedDate: edition.published_date,
-      pageCount: edition.page_count,
-      durationMinutes: edition.duration_minutes,
-      language: edition.language,
-      boughtFrom: edition.bought_from,
-      coverSrc:
-        (edition.cover_storage_path
-          ? signed.get(edition.cover_storage_path)
-          : null) ??
-        (showsCatalogueCover(edition.field_locks) ? edition.cover_url : null) ??
-        null,
-      hasOwnCover: Boolean(edition.cover_storage_path),
-      hasCatalogueCover: Boolean(edition.cover_url),
-      coverDesign: edition.cover_design,
-      designChosen: edition.field_locks.includes(COVER_DESIGN_LOCK),
-      locks: edition.field_locks,
-    })),
+    editions: editions.map((edition) => {
+      const own = edition.cover_storage_path
+        ? (signed.get(edition.cover_storage_path) ?? null)
+        : null;
+      const catalogue = showsCatalogueCover(edition.field_locks)
+        ? edition.cover_url
+        : null;
+      return {
+        id: edition.id,
+        format: edition.format,
+        title: edition.title,
+        subtitle: edition.subtitle,
+        isbn13: edition.isbn_13,
+        isbn10: edition.isbn_10,
+        publisher: edition.publisher,
+        editionStatement: edition.edition_statement,
+        publishedDate: edition.published_date,
+        pageCount: edition.page_count,
+        durationMinutes: edition.duration_minutes,
+        language: edition.language,
+        boughtFrom: edition.bought_from,
+        coverSrc: own ?? catalogue,
+        cardCoverSrc: own ?? (catalogue ? `/api/covers/${edition.id}` : null),
+        hasOwnCover: Boolean(edition.cover_storage_path),
+        hasCatalogueCover: Boolean(edition.cover_url),
+        coverDesign: edition.cover_design,
+        designChosen: edition.field_locks.includes(COVER_DESIGN_LOCK),
+        locks: edition.field_locks,
+      };
+    }),
     reads: [...work.reads].sort(newestReadFirst).map((read) => ({
       id: read.id,
       state: read.state,
