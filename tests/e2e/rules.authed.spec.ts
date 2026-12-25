@@ -21,13 +21,24 @@ async function addBook(page: Page, title: string) {
 /** A manual shelf, and a rule that puts books there when they reach a state. */
 async function addShelfAndRule(page: Page, shelf: string, state: string) {
   await page.goto("/app/shelves");
-  await page.getByLabel("Name", { exact: true }).fill(shelf);
+  const name = page.getByLabel("Name", { exact: true });
+  const open = page.getByRole("button", { name: "New shelf" });
+  // The form is open on its own only while there are no shelves yet.
+  await expect(name.or(open)).toBeVisible(SAVE);
+  await expect(async () => {
+    if (await open.isVisible()) await open.click();
+    await expect(name).toBeVisible({ timeout: 2_000 });
+  }).toPass(SAVE);
+  await name.fill(shelf);
   await page.getByRole("button", { name: "Make shelf" }).click();
   await expect(shelfLink(page, shelf)).toBeVisible(SAVE);
   const rules = page.getByRole("region", { name: "Quiet rules" });
   await rules.getByRole("button", { name: "Add rule" }).click();
   await rules.getByLabel("Rule name").fill(`Fill ${shelf}`);
   await rules.getByLabel("State (optional)").selectOption(state);
+  await rules
+    .getByLabel("Manual shelf", { exact: true })
+    .selectOption({ label: shelf });
   await rules.getByRole("button", { name: "Save rule" }).click();
   await expect(rules.getByText(`Fill ${shelf}`)).toBeVisible(SAVE);
 }
