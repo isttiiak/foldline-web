@@ -68,9 +68,7 @@ test("a translated Bangla book keeps every detail typed in", async ({
     .getByLabel("Original language", { exact: true })
     .selectOption("pt");
   await page.getByLabel("Publisher", { exact: true }).fill("রোদেলা");
-  await page
-    .getByLabel("Edition or printing", { exact: true })
-    .fill("৩য় মুদ্রণ");
+  await page.getByLabel("Edition or printing", { exact: true }).fill("৩য় মুদ্রণ");
   await page.getByLabel("Published", { exact: true }).fill("১৯৯৬");
   await page.getByLabel("Pages", { exact: true }).fill("৩২০");
   await page.getByLabel("Language", { exact: true }).selectOption("bn");
