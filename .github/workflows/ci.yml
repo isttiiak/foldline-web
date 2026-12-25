@@ -50,6 +50,51 @@ jobs:
           path: playwright-report/
           retention-days: 7
 
+  e2e-signed-in:
+    name: e2e (signed-in flows)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps chromium
+      # Local, throwaway Supabase in Docker with every migration applied. Never
+      # touches the remote project and needs no repository secrets.
+      - name: Start local Supabase
+        run: |
+          start() {
+            pnpm supabase start -x realtime,imgproxy,mailpit,postgres-meta,studio,edge-runtime,logflare,vector,supavisor > /dev/null
+          }
+          start || {
+            echo "supabase start failed, retrying once"
+            pnpm supabase stop --no-backup || true
+            sleep 10
+            start
+          }
+      - name: Point the app at it
+        run: |
+          pnpm --silent supabase status -o env 2> /dev/null > "$RUNNER_TEMP/supabase.env"
+          cut -d= -f1 "$RUNNER_TEMP/supabase.env"
+          set -a; . "$RUNNER_TEMP/supabase.env"; set +a
+          {
+            echo "NEXT_PUBLIC_SUPABASE_URL=$API_URL"
+            echo "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=${PUBLISHABLE_KEY:-$ANON_KEY}"
+            echo "SUPABASE_SECRET_KEY=${SECRET_KEY:-$SERVICE_ROLE_KEY}"
+            echo "DEV_LOGIN_SECRET=$(openssl rand -hex 32)"
+          } >> "$GITHUB_ENV"
+      - run: pnpm test:e2e --project=signed-in
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: playwright-report-signed-in
+          path: test-results/
+          retention-days: 7
+
   db:
     name: migrations + pgTAP
     runs-on: ubuntu-latest

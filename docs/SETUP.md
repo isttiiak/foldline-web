@@ -51,7 +51,8 @@ Then `pnpm dev` → http://localhost:3000.
 
 ### Signed-in e2e tests (optional)
 
-To run the signed-in Playwright tests locally, also add to `.env.local`:
+CI runs these on every pull request against a throwaway local Supabase. To run them on your PC against a
+hosted **dev** project, also add to `.env.local`:
 
 ```
 DEV_LOGIN_SECRET=<32+ random characters>
@@ -61,7 +62,10 @@ Generate one with `node -e "console.log(crypto.randomBytes(32).toString('hex'))"
 `pnpm dev`. The secret unlocks `/auth/dev-login`, which signs in throwaway `@foldline.test`
 users on the **dev** project (they are deleted after each run). The route is a 404 in
 production builds, off localhost, or without the secret. **Never set `DEV_LOGIN_SECRET` on
-Vercel.** Without it, `pnpm test:e2e` runs only the signed-out tests (as CI does).
+Vercel.**
+
+The tests create and delete users, so with a hosted project they stay off until you also set
+`E2E_SIGNED_IN=1` for that run. Check first that `NEXT_PUBLIC_SUPABASE_URL` is not the live project.
 
 ### Sample library (optional, dev only)
 

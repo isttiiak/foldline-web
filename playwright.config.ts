@@ -12,10 +12,17 @@ const baseURL = `http://localhost:${PORT}`;
 // flows, which never call Supabase over the network.
 loadEnvConfig(process.cwd());
 
-// Signed-in tests need the dev project's secret key and DEV_LOGIN_SECRET in
-// .env.local (see docs/SETUP.md). Without them only signed-out tests run.
+// Signed-in tests create and delete users, so they run against a local Supabase
+// (as CI does). A hosted project needs E2E_SIGNED_IN=1 as well, set on purpose
+// after checking that it is not the live one (see docs/SETUP.md).
+const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
+const localSupabase =
+  URL.canParse(supabaseUrl) &&
+  ["127.0.0.1", "localhost"].includes(new URL(supabaseUrl).hostname);
 const signedIn = Boolean(
-  process.env.DEV_LOGIN_SECRET && process.env.SUPABASE_SECRET_KEY,
+  process.env.DEV_LOGIN_SECRET &&
+  process.env.SUPABASE_SECRET_KEY &&
+  (localSupabase || process.env.E2E_SIGNED_IN === "1"),
 );
 
 export default defineConfig({
