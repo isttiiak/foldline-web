@@ -1,7 +1,10 @@
 import { getTranslations } from "next-intl/server";
 
-/** Bump when the privacy policy or terms change in a way that matters. */
-export const LEGAL_UPDATED = "1 October 2026";
+/** When each page last changed in a way that matters. */
+const UPDATED = {
+  Privacy: "25 December 2026",
+  Terms: "1 October 2026",
+} as const;
 export const CONTACT_EMAIL = "isttiiak@gmail.com";
 
 type LegalSection = { title: string; body: string[] };
@@ -24,7 +27,7 @@ export async function LegalPage({
     <article className="mx-auto flex w-full max-w-3xl flex-col gap-10 px-6 py-12">
       <header className="flex flex-col gap-4">
         <p className="text-sm text-muted-foreground">
-          {l("updated", { date: LEGAL_UPDATED })}
+          {l("updated", { date: UPDATED[namespace] })}
         </p>
         <h1 className="text-4xl font-semibold tracking-tight text-balance sm:text-5xl">
           <span className="text-sunrise">{t("title")}</span>

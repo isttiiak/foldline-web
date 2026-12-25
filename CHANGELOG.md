@@ -306,6 +306,16 @@ Room for a big library, and all of your photos to take along.
 
 `0016_user_limits.sql`. The app works before and after it runs.
 
+## v1.7.1 (2026-12-25)
+
+### Fixed
+
+- The privacy policy names the right storage region: Tokyo, not Singapore.
+
+### Database migrations
+
+None.
+
 ## v0.10.0 (2026-10-15)
 
 A calm reading rhythm, and your library arranged your way.
