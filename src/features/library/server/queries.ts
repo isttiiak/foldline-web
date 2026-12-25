@@ -14,7 +14,7 @@ import {
 } from "@/features/library/query";
 import { searchRank } from "@/features/search/match";
 import { getBookLinks, getTags } from "@/features/shelves/server/queries";
-import { fetchAllPages } from "@/lib/supabase/paginate";
+import { chunkItems, fetchAllPages } from "@/lib/supabase/paginate";
 import { createClient } from "@/lib/supabase/server";
 
 export type ShelfBook = {
@@ -55,165 +55,204 @@ export type Library = {
   seriesNames: string[];
 };
 
-const WORKS_SELECT = `id, title, title_romanized, original_title, subtitle, series_name, series_position, created_at,
-  work_authors(position, role, authors(name)),
-  editions!editions_work_id_user_id_fkey(id, format, isbn_10, isbn_13, page_count, duration_minutes, cover_url, cover_storage_path, cover_design, field_locks, created_at),
-  reads(id, state, edition_id, rating, reflection, created_at, started_on, finished_on, stopped_on,
-        progress_events(unit, value, fraction, occurred_at))`;
+type Client = Awaited<ReturnType<typeof createClient>>;
 
-/** Each read's custom status. Read on its own so the library loads without it. */
-async function readStatuses(
-  supabase: Awaited<ReturnType<typeof createClient>>,
-): Promise<Map<string, string>> {
-  const { data, error } = await fetchAllPages((from, to) =>
+/** Books read in full per request, to keep the address short. */
+const DETAILS_PER_READ = 100;
+
+/** Every book, with only what filtering, sorting and counting need. */
+function readIndex(supabase: Client) {
+  return fetchAllPages((from, to) =>
     supabase
-      .from("reads")
-      .select("id, custom_status_id")
-      .not("custom_status_id", "is", null)
-      .order("id")
+      .from("works")
+      .select(
+        `id, title, series_name, series_position, created_at,
+         editions!editions_work_id_user_id_fkey(format),
+         reads(state, rating, custom_status_id, created_at, started_on, finished_on, stopped_on)`,
+      )
+      .order("created_at", { ascending: false })
+      .order("id", { ascending: false })
       .range(from, to),
-  );
-  if (error) console.error(`[library] statuses read failed: ${error.message}`);
-  return new Map(
-    data.flatMap((read) =>
-      read.custom_status_id ? [[read.id, read.custom_status_id]] : [],
-    ),
   );
 }
 
-/**
- * The reader's books for the library page: searched, filtered and sorted. State
- * lives on a work's latest read, and search runs in memory with Bengali-aware
- * phonetic matching across titles, metadata, authors, ISBNs, and tags. Throws when
- * the books cannot be read: an empty shelf must only ever mean "no books yet".
- */
-export async function getLibrary(params: LibraryParams): Promise<Library> {
-  const supabase = await createClient();
+type Words = {
+  titleRomanized: string | null;
+  originalTitle: string | null;
+  subtitle: string | null;
+  authors: string[];
+  isbns: string[];
+};
 
-  const linksRead = getBookLinks(supabase);
-  const tagsRead = getTags(supabase);
-  const statusesRead = readStatuses(supabase);
+/** The words of every book, for a search or the author order. */
+async function readWords(supabase: Client): Promise<Map<string, Words>> {
   const { data, error } = await fetchAllPages((from, to) =>
     supabase
       .from("works")
-      .select(WORKS_SELECT)
-      .order("created_at", { ascending: false })
-      .order("id", { ascending: false })
-      .order("occurred_at", {
-        referencedTable: "reads.progress_events",
-        ascending: false,
-      })
-      .limit(1, { referencedTable: "reads.progress_events" })
+      .select(
+        `id, title_romanized, original_title, subtitle,
+         work_authors(position, role, authors(name)),
+         editions!editions_work_id_user_id_fkey(isbn_10, isbn_13)`,
+      )
+      .order("id")
       .range(from, to),
   );
-  if (error) {
-    throw new Error(`[library] read failed: ${error.message}`);
-  }
+  if (error) throw new Error(`[library] words read failed: ${error.message}`);
+  return new Map(
+    data.map((work) => [
+      work.id,
+      {
+        titleRomanized: work.title_romanized,
+        originalTitle: work.original_title,
+        subtitle: work.subtitle,
+        authors: authorNames(work.work_authors),
+        isbns: work.editions.flatMap((e) =>
+          [e.isbn_13, e.isbn_10].filter((isbn) => isbn !== null),
+        ),
+      },
+    ]),
+  );
+}
 
-  const [{ tagsByWork, shelvesByWork }, allTags, statuses] = await Promise.all([
-    linksRead,
-    tagsRead,
-    statusesRead,
+/** The books on screen in full: covers, authors, the current read and its progress. */
+async function readDetails(supabase: Client, ids: string[]) {
+  const pages = await Promise.all(
+    chunkItems(ids, DETAILS_PER_READ).map((chunk) =>
+      supabase
+        .from("works")
+        .select(
+          `id, title, series_name, series_position,
+           work_authors(position, role, authors(name)),
+           editions!editions_work_id_user_id_fkey(id, format, page_count, duration_minutes, cover_url, cover_storage_path, cover_design, field_locks, created_at),
+           reads(id, state, edition_id, rating, reflection, created_at, started_on, finished_on, stopped_on,
+                 progress_events(unit, value, fraction, occurred_at))`,
+        )
+        .in("id", chunk)
+        .order("occurred_at", {
+          referencedTable: "reads.progress_events",
+          ascending: false,
+        })
+        .limit(1, { referencedTable: "reads.progress_events" }),
+    ),
+  );
+  return pages.flatMap(({ data, error }) => {
+    if (error) {
+      throw new Error(`[library] details read failed: ${error.message}`);
+    }
+    return data;
+  });
+}
+
+type WorkDetails = Awaited<ReturnType<typeof readDetails>>[number];
+
+function authorNames(credits: WorkDetails["work_authors"]): string[] {
+  return [...credits]
+    .filter((credit) => credit.role === "author")
+    .sort((a, b) => a.position - b.position)
+    .map((credit) => credit.authors?.name)
+    .filter((name): name is string => Boolean(name));
+}
+
+const toNumber = (value: number | string | null) =>
+  value === null ? null : Number(value);
+
+/** A book as its card shows it, with its cover photo still to be signed. */
+function toShelfBook(
+  work: WorkDetails,
+): ShelfBook & { coverPath: string | null } {
+  const read = [...work.reads].sort(newestReadFirst)[0];
+  const editions = [...work.editions].sort((a, b) =>
+    a.created_at.localeCompare(b.created_at),
+  );
+  // The edition being read first, then any edition with a cover.
+  const preferred = editions.find((e) => e.id === read?.edition_id);
+  const edition = preferred ?? editions[0];
+  const withCover = [preferred, ...editions].find(
+    (e) =>
+      e?.cover_storage_path ||
+      (e?.cover_url && showsCatalogueCover(e.field_locks)),
+  );
+  const coverPath = withCover?.cover_storage_path ?? null;
+  const entry = read?.progress_events[0];
+  const fraction = toNumber(entry?.fraction ?? null);
+
+  return {
+    id: work.id,
+    title: work.title,
+    authors: authorNames(work.work_authors),
+    coverPath,
+    coverSrc: coverPath ? null : (withCover?.cover_url ?? null),
+    coverDesign: edition?.cover_design ?? null,
+    state: read?.state ?? null,
+    fraction,
+    seriesName: work.series_name,
+    seriesPosition: toNumber(work.series_position),
+    readId: read?.id ?? null,
+    format: edition?.format ?? null,
+    pageCount: edition?.page_count ?? null,
+    durationMinutes: edition?.duration_minutes ?? null,
+    startedOn: read?.started_on ?? null,
+    rating: read?.rating ?? null,
+    reflection: read?.state === "reading" ? read.reflection : null,
+    lastProgress: entry
+      ? { unit: entry.unit, value: Number(entry.value), fraction }
+      : null,
+  };
+}
+
+/**
+ * The reader's books for the library page: searched, filtered and sorted. It reads
+ * a slim row for every book, and only the books on screen in full. Search runs in
+ * memory with Bengali-aware phonetic matching across titles, metadata, authors,
+ * ISBNs, and tags. Throws when the books cannot be read: an empty shelf must only
+ * ever mean "no books yet".
+ */
+export async function getLibrary(params: LibraryParams): Promise<Library> {
+  const supabase = await createClient();
+  const [index, words, links, allTags] = await Promise.all([
+    readIndex(supabase),
+    params.q || params.sort === "author" ? readWords(supabase) : null,
+    params.q || params.tag || params.shelf ? getBookLinks(supabase) : null,
+    params.q ? getTags(supabase) : [],
   ]);
+  if (index.error) {
+    throw new Error(`[library] read failed: ${index.error.message}`);
+  }
   const tagNamesById = new Map(allTags.map((tag) => [tag.id, tag.name]));
 
-  const rows: (LibraryRow & {
-    searchRank: number | null;
-    readId: string | null;
-    format: EditionFormat | null;
-    pageCount: number | null;
-    durationMinutes: number | null;
-    startedOn: string | null;
-    latestRating: number | null;
-    latestReflection: string | null;
-    lastProgress: ShelfBook["lastProgress"];
-  })[] = data.map((work) => {
-    const latestRead = [...work.reads].sort(newestReadFirst)[0];
-    const editions = [...work.editions].sort((a, b) =>
-      a.created_at.localeCompare(b.created_at),
-    );
-    // The edition being read first, then any edition with a cover.
-    const preferred = editions.find((e) => e.id === latestRead?.edition_id);
-    const edition = preferred ?? editions[0];
-    const withCover = [preferred, ...editions].find(
-      (e) =>
-        e?.cover_storage_path ||
-        (e?.cover_url && showsCatalogueCover(e.field_locks)),
-    );
-    const design = edition?.cover_design ?? null;
-    const authors = [...work.work_authors]
-      .filter((credit) => credit.role === "author")
-      .sort((a, b) => a.position - b.position)
-      .map((credit) => credit.authors?.name)
-      .filter((name): name is string => Boolean(name));
-    const latestEntry = latestRead?.progress_events[0];
-    const fraction = latestEntry?.fraction ?? null;
+  const rows = index.data.map((work): LibraryRow & { rank: number | null } => {
+    const read = [...work.reads].sort(newestReadFirst)[0];
     const ratings = work.reads.flatMap((r) => (r.rating ? [r.rating] : []));
     const finished = work.reads.flatMap((r) =>
       r.finished_on ? [r.finished_on] : [],
     );
-    const tagIds = tagsByWork.get(work.id) ?? [];
-    const tags = tagIds.flatMap((id) => {
-      const name = tagNamesById.get(id);
-      return name ? [name] : [];
-    });
-    const isbns = editions.flatMap((e) => [
-      ...(e.isbn_13 ? [e.isbn_13] : []),
-      ...(e.isbn_10 ? [e.isbn_10] : []),
-    ]);
-
+    const tagIds = links?.tagsByWork.get(work.id) ?? [];
+    const bookWords = words?.get(work.id);
     return {
       id: work.id,
       title: work.title,
-      authors,
-      coverPath: withCover?.cover_storage_path ?? null,
-      coverUrl: withCover?.cover_storage_path
-        ? null
-        : (withCover?.cover_url ?? null),
-      coverDesign: design,
-      state: latestRead?.state ?? null,
-      fraction: fraction === null ? null : Number(fraction),
+      authors: bookWords?.authors ?? [],
+      state: read?.state ?? null,
       rating: ratings.length > 0 ? Math.max(...ratings) : null,
-      finishedOn: finished.length > 0 ? finished.sort().at(-1)! : null,
+      finishedOn: finished.sort().at(-1) ?? null,
       createdAt: work.created_at,
-      formats: [...new Set(editions.map((e) => e.format))],
+      formats: [...new Set(work.editions.map((e) => e.format))],
       tagIds,
-      shelfIds: shelvesByWork.get(work.id) ?? [],
-      statusId: latestRead ? (statuses.get(latestRead.id) ?? null) : null,
+      shelfIds: links?.shelvesByWork.get(work.id) ?? [],
+      statusId: read?.custom_status_id ?? null,
       seriesName: work.series_name,
-      seriesPosition:
-        work.series_position === null ? null : Number(work.series_position),
-      readId: latestRead?.id ?? null,
-      format: edition?.format ?? null,
-      pageCount: edition?.page_count ?? null,
-      durationMinutes: edition?.duration_minutes ?? null,
-      startedOn: latestRead?.started_on ?? null,
-      latestRating: latestRead?.rating ?? null,
-      latestReflection:
-        latestRead?.state === "reading"
-          ? (latestRead.reflection ?? null)
-          : null,
-      lastProgress: latestEntry
-        ? {
-            unit: latestEntry.unit,
-            value: Number(latestEntry.value),
-            fraction:
-              latestEntry.fraction === null
-                ? null
-                : Number(latestEntry.fraction),
-          }
-        : null,
-      searchRank: params.q
+      seriesPosition: toNumber(work.series_position),
+      rank: params.q
         ? searchRank(
             {
               title: work.title,
-              titleRomanized: work.title_romanized,
-              originalTitle: work.original_title,
-              subtitle: work.subtitle,
+              titleRomanized: bookWords?.titleRomanized ?? null,
+              originalTitle: bookWords?.originalTitle ?? null,
+              subtitle: bookWords?.subtitle ?? null,
               seriesName: work.series_name,
-              authors,
-              isbns,
-              tags,
+              authors: bookWords?.authors ?? [],
+              isbns: bookWords?.isbns ?? [],
+              tags: tagIds.flatMap((id) => tagNamesById.get(id) ?? []),
             },
             params.q,
           )
@@ -234,38 +273,29 @@ export async function getLibrary(params: LibraryParams): Promise<Library> {
   );
 
   const searched = params.q
-    ? rows
-        .filter((row) => row.searchRank !== null)
-        .sort((a, b) => a.searchRank! - b.searchRank!)
+    ? rows.filter((row) => row.rank !== null).sort((a, b) => a.rank! - b.rank!)
     : rows;
   const { books: all, counts } = applyLibraryView(searched, params);
   const visible = all.slice(0, params.pages * PAGE_SIZE);
-
+  const details = new Map(
+    (
+      await readDetails(
+        supabase,
+        visible.map((row) => row.id),
+      )
+    ).map((work) => [work.id, toShelfBook(work)]),
+  );
+  // A book removed between the two reads is simply left out.
+  const shown = visible.flatMap((row) => details.get(row.id) ?? []);
   const signed = await signedCoverUrls(
     supabase,
-    visible.flatMap((row) => (row.coverPath ? [row.coverPath] : [])),
+    shown.flatMap((book) => (book.coverPath ? [book.coverPath] : [])),
   );
+
   return {
-    books: visible.map((row) => ({
-      id: row.id,
-      title: row.title,
-      authors: row.authors,
-      coverSrc: row.coverPath
-        ? (signed.get(row.coverPath) ?? null)
-        : row.coverUrl,
-      coverDesign: row.coverDesign,
-      state: row.state,
-      fraction: row.fraction,
-      seriesName: row.seriesName,
-      seriesPosition: row.seriesPosition,
-      readId: row.readId,
-      format: row.format,
-      pageCount: row.pageCount,
-      durationMinutes: row.durationMinutes,
-      startedOn: row.startedOn,
-      rating: row.latestRating,
-      reflection: row.latestReflection,
-      lastProgress: row.lastProgress,
+    books: shown.map(({ coverPath, ...book }) => ({
+      ...book,
+      coverSrc: coverPath ? (signed.get(coverPath) ?? null) : book.coverSrc,
     })),
     total: all.length,
     hasMore: all.length > visible.length,

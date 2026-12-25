@@ -25,6 +25,7 @@ import {
   getCustomFields,
   getCustomStatuses,
 } from "@/features/custom/server/queries";
+import { PhotosDownload } from "@/features/export/components/photos-download";
 import { getProfile } from "@/features/profile/server/queries";
 import { InstallApp } from "@/features/pwa/components/install-app";
 import { requireUser } from "@/lib/auth";
@@ -214,6 +215,7 @@ export default async function SettingsPage() {
               </a>
             </li>
           ))}
+          <PhotosDownload />
         </ul>
       </Card>
 

@@ -352,6 +352,7 @@
         "cover": "That photo could not be used. Try a JPEG, PNG or WebP.",
         "invalid": "Some details need another look; see the notes above.",
         "generic": "Something went wrong and the book was not added. Please try again in a moment.",
+        "tooMany": "Your library is as full as Foldline keeps. Remove a book to make room.",
         "rateLimited": "That was a lot of books at once. Please wait a little while, then try again.",
         "translators": "Up to 10 translators."
       },
@@ -808,6 +809,17 @@
           "title": "Notes, one per book (Markdown)",
           "body": "A zip of plain-text notes with your reads and reflections, ready for Obsidian or any notes app.",
           "download": "Download notes"
+        },
+        "photos": {
+          "title": "Your photos",
+          "body": "A zip of the cover photos you took and your profile photo. Each cover is named after its book.",
+          "download": "Download photos",
+          "progress": "{done} of {total} photos",
+          "done": "{count, plural, one {# photo is in your zip.} other {# photos are in your zip.}}",
+          "missing": "{count, plural, one {# photo could not be fetched, so it is not in the zip.} other {# photos could not be fetched, so they are not in the zip.}}",
+          "none": "You have not added any photos of your own yet.",
+          "failed": "The photos could not be fetched. Please try again in a moment.",
+          "rateLimited": "That was a lot of downloads at once. Please wait a little while, then try again."
         }
       }
     },
@@ -1459,6 +1471,7 @@
       "body": "{added, plural, =0 {No books were added.} one {# book is on your shelf now.} other {# books are on your shelf now.}}",
       "alreadyThere": "{count, plural, one {# was already there and stayed as it was.} other {# were already there and stayed as they were.}}",
       "failed": "Part of the import did not go through. The books listed above are in; try the file again later for the rest.",
+      "full": "Your library is as full as Foldline keeps, so the rest was left out. The books listed above are in.",
       "covers": "Covers and details for books with an ISBN fill in over the next few minutes. The rest get a designed cover, and you can refresh any book from its page.",
       "library": "See your library",
       "undo": "Undo import"
@@ -1533,7 +1546,8 @@
       "invalid": "Check the highlight fields and try again.",
       "rateLimited": "Slow down a moment and try again.",
       "notReady": "Highlights are waiting on the database migration.",
-      "generic": "Could not save that highlight. Try again."
+      "generic": "Could not save that highlight. Try again.",
+      "tooMany": "That is as many highlights as Foldline keeps. Remove one to make room."
     }
   },
   "YearLetter": {

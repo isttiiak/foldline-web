@@ -16,5 +16,6 @@ export const config = {
     "/auth/:path*",
     "/api/metadata/:path*",
     "/api/progress",
+    "/api/covers/:path*",
   ],
 };
