@@ -177,6 +177,13 @@ cascade`), its edition-less reads and copies, credits, tags and shelves to the k
   from known cover hosts only (`src/features/covers/origins.ts`, also the CSP list), redirects included.
 - Photo download (`src/features/export/photo-zip.ts`): zipped in the browser from signed links, so its size
   never meets a server limit.
+- Restore (`src/features/restore/`, on `/app/import`): reads a `foldline-export` JSON file in the browser
+  (`file.ts`, row by row, damaged rows are counted and left out), groups it into one bundle per book and
+  requests by size (`bundles.ts`), and sends setup (tags, shelves, statuses, fields), books, then extras
+  (goals, rules, empty profile details) (`run.ts`). The server checks every row again, makes all ids itself
+  and never uses the file's ids or `user_id`. It does not run rules. Undo is one `import` entry
+  (`addToImportUndo`). `RESTORED_TABLES` fails typecheck for a new exported table, and the sample in
+  `__fixtures__/export.ts` for a new column; `tests/e2e/restore.authed.spec.ts` compares a whole round trip.
 
 ### Later phases
 

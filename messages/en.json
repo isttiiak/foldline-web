@@ -136,7 +136,7 @@
         },
         "leave": {
           "q": "Can I take my data with me?",
-          "a": "Always. Download all your data as a JSON file or delete your account from the Settings page, any time, in one click."
+          "a": "Always. Download all your data as a JSON file, bring it back into any account later, or delete your account, any time, from the Settings page."
         }
       }
     },
@@ -794,6 +794,7 @@
       "title": "Your data",
       "body": "Everything you keep in Foldline is yours. Take it anywhere, anytime, in whichever shape suits you.",
       "download": "Download my data",
+      "restore": "Already have a file from here? <link>Restore it</link> into this account.",
       "formats": {
         "json": {
           "title": "Everything, as JSON",
@@ -1429,6 +1430,68 @@
       "progressAt": "{count, plural, one {# progress entry} other {# progress entries}}, last at {percent}%",
       "indexTitle": "My Foldline library",
       "indexIntro": "Exported on {date}. One note per book, in the order you added them."
+    }
+  },
+  "Restore": {
+    "undoLabel": "Your Foldline restore",
+    "title": "Restore from Foldline",
+    "intro": "Have a file from \"Download my data\"? Bring it back into this account. Books already on your shelf stay exactly as they are.",
+    "pick": {
+      "label": "Your Foldline export (JSON)",
+      "button": "Choose a Foldline file",
+      "privacy": "The file is read in your browser. You will see what is in it before anything is saved."
+    },
+    "preview": {
+      "title": "What is in your file",
+      "savedOn": "Downloaded on {date}",
+      "books": "{count, plural, one {book} other {books}}",
+      "reads": "{count, plural, one {read} other {reads}}",
+      "progress": "{count, plural, one {progress entry} other {progress entries}}",
+      "highlights": "{count, plural, one {highlight} other {highlights}}",
+      "tags": "{count, plural, one {tag} other {tags}}",
+      "shelves": "{count, plural, one {shelf} other {shelves}}",
+      "goals": "{count, plural, one {goal} other {goals}}",
+      "rules": "{count, plural, one {rule} other {rules}}",
+      "here": "{count, plural, one {# book is already here and stays as it is.} other {# books are already here and stay as they are.}}",
+      "skipped": "{count, plural, one {# entry could not be read and will be left out.} other {# entries could not be read and will be left out.}}",
+      "start": "{count, plural, =0 {Bring back the rest} one {Bring back # book} other {Bring back # books}}",
+      "another": "Choose a different file"
+    },
+    "sending": {
+      "title": "Bringing your library back",
+      "progress": "{sent} of {total} books"
+    },
+    "done": {
+      "title": "Welcome back to your shelf.",
+      "stoppedTitle": "Not quite finished",
+      "nothingTitle": "Everything was already here",
+      "body": "{added, plural, =0 {No books were missing.} one {# book is back on your shelf.} other {# books are back on your shelf.}}",
+      "failed": "It stopped before the end. What came back so far is safe: choose the same file again to carry on.",
+      "full": "Your library is as full as Foldline keeps, so the rest was left out.",
+      "library": "See your library",
+      "undo": "Undo restore"
+    },
+    "photos": {
+      "title": "Add your photos",
+      "body": "If you also downloaded \"Your photos\", choose that zip now. Photos find their books only while this page is open.",
+      "label": "Your photos (zip)",
+      "button": "Choose the photos zip",
+      "progress": "{done} of {total} photos",
+      "done": "{count, plural, =0 {No photos in that file belong to the books that came back.} one {# photo is back.} other {# photos are back.}}",
+      "missing": "{count, plural, one {# photo could not be added. Choose the zip again to retry it.} other {# photos could not be added. Choose the zip again to retry them.}}",
+      "unreadable": "That does not look like a photos zip from Foldline.",
+      "tooBig": "That file is larger than Foldline can open here."
+    },
+    "undone": {
+      "title": "Taken back",
+      "body": "The restore is undone. Your file is untouched, so you can bring it in again any time."
+    },
+    "errors": {
+      "unknown": "That does not look like a Foldline export. Choose the JSON file from \"Download my data\".",
+      "newer": "That file comes from a newer Foldline. Reload this page and try again.",
+      "empty": "There is nothing in that file to bring back.",
+      "tooBig": "That file is larger than Foldline can open here.",
+      "generic": "Something went wrong and nothing was changed. Please try again in a moment."
     }
   },
   "Import": {

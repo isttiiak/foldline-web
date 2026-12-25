@@ -1,0 +1,391 @@
+import type { Database } from "@/lib/supabase/database.types";
+
+import type { RESTORED_TABLES } from "../file";
+
+type Tables = Database["public"]["Tables"];
+/** Whole rows: a new column fails typecheck here, and then in the round trip. */
+type FileTables = {
+  [
+    T in Exclude<keyof typeof RESTORED_TABLES, "undo_entries">
+  ]: Tables[T]["Row"][];
+};
+
+const id = (n: number) =>
+  `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
+/** The reader the file came from: nothing of theirs may be used. */
+export const FILE_USER = id(999);
+const at = (day: number) =>
+  `2026-03-${String(day).padStart(2, "0")}T08:30:00+00:00`;
+const own = (n: number, day: number) => ({
+  id: id(n),
+  user_id: FILE_USER,
+  created_at: at(day),
+  updated_at: at(day),
+});
+const link = (day: number) => ({ user_id: FILE_USER, created_at: at(day) });
+
+export const REFS = {
+  bangla: id(1),
+  reread: id(2),
+  plain: id(3),
+  banglaEdition: id(21),
+  audioEdition: id(22),
+  rereadEdition: id(23),
+  plainEdition: id(24),
+  tag: id(51),
+  spareTag: id(52),
+  manualShelf: id(61),
+  smartShelf: id(62),
+  status: id(71),
+  field: id(81),
+  choice: id(82),
+} as const;
+
+/** An export with something in every table, and every link between them. */
+export function exportTables(): FileTables {
+  return {
+    profiles: [
+      {
+        id: FILE_USER,
+        display_name: "Old Name",
+        avatar_url: "https://lh3.googleusercontent.com/a/old",
+        avatar_path: `${FILE_USER}/avatar-1.webp`,
+        bio: "Reads on trains.",
+        timezone: "Asia/Dhaka",
+        locale: "en",
+        preferred_formats: ["paperback", "audiobook"],
+        favourite_genres: ["Poetry", "উপন্যাস"],
+        settings: { rating_scale: "ten", hide_stats: true },
+        created_at: at(1),
+        updated_at: at(1),
+      },
+    ],
+    works: [
+      {
+        ...own(1, 1),
+        title: "পথের পাঁচালী",
+        title_romanized: "Pather Panchali",
+        subtitle: "একটি উপন্যাস",
+        original_title: null,
+        original_language: "bn",
+        description: "A village, a train,\nand two children.",
+        series_name: "Apu",
+        series_position: 1.5,
+        field_locks: ["title", "subtitle"],
+        custom_values: { [REFS.field]: "Aunt", [REFS.choice]: "Gift" },
+      },
+      {
+        ...own(2, 2),
+        title: "The Long Way, Twice",
+        title_romanized: null,
+        subtitle: null,
+        original_title: "El camino",
+        original_language: "es",
+        description: null,
+        series_name: null,
+        series_position: null,
+        field_locks: [],
+        custom_values: {},
+      },
+      {
+        ...own(3, 3),
+        title: "Plain Book",
+        title_romanized: null,
+        subtitle: null,
+        original_title: null,
+        original_language: null,
+        description: null,
+        series_name: null,
+        series_position: null,
+        field_locks: [],
+        custom_values: {},
+      },
+    ],
+    authors: [
+      ["বিভূতিভূষণ বন্দ্যোপাধ্যায়", 11],
+      ["Ana Ruiz", 12],
+      ["Tom Hale", 13],
+    ].map(([name, n]) => ({
+      ...own(n as number, 1),
+      name: name as string,
+      sort_name: null,
+      provider_ids: {},
+    })),
+    work_authors: [
+      { work: 1, author: 11, role: "author" as const, position: 0 },
+      { work: 1, author: 13, role: "translator" as const, position: 1 },
+      { work: 2, author: 12, role: "author" as const, position: 0 },
+      { work: 2, author: 13, role: "narrator" as const, position: 1 },
+      { work: 3, author: 13, role: "author" as const, position: 0 },
+    ].map(({ work, author, role, position }, i) => ({
+      ...own(15 + i, 1),
+      work_id: id(work),
+      author_id: id(author),
+      role,
+      position,
+    })),
+    editions: [
+      {
+        ...own(21, 1),
+        work_id: REFS.bangla,
+        title: null,
+        subtitle: null,
+        format: "paperback",
+        isbn_10: "0143039660",
+        isbn_13: "9780143039662",
+        publisher: "রোদেলা",
+        edition_statement: "৩য় মুদ্রণ",
+        published_date: "1996",
+        page_count: 320,
+        duration_minutes: null,
+        language: "bn",
+        bought_from: "New Market, Dhaka",
+        cover_url: "https://covers.openlibrary.org/b/id/1-L.jpg",
+        cover_storage_path: `${FILE_USER}/${id(21)}-1.webp`,
+        cover_design: "ridge",
+        provider_ids: { openlibrary: { work: "OL1W" } },
+        field_locks: ["publisher"],
+      },
+      {
+        ...own(22, 2),
+        work_id: REFS.bangla,
+        title: "Pather Panchali (audio)",
+        subtitle: "Read aloud",
+        format: "audiobook",
+        isbn_10: null,
+        isbn_13: null,
+        publisher: null,
+        edition_statement: null,
+        published_date: null,
+        page_count: null,
+        duration_minutes: 710,
+        language: null,
+        bought_from: null,
+        cover_url: null,
+        cover_storage_path: null,
+        cover_design: null,
+        provider_ids: {},
+        field_locks: [],
+      },
+      ...[23, 24].map((n) => ({
+        ...own(n, n - 20),
+        work_id: n === 23 ? REFS.reread : REFS.plain,
+        title: null,
+        subtitle: null,
+        format: "ebook" as const,
+        isbn_10: null,
+        isbn_13: null,
+        publisher: null,
+        edition_statement: null,
+        published_date: null,
+        page_count: 200,
+        duration_minutes: null,
+        language: null,
+        bought_from: null,
+        cover_url: null,
+        cover_storage_path: null,
+        cover_design: null,
+        provider_ids: {},
+        field_locks: [],
+      })),
+    ],
+    reads: [
+      {
+        ...own(31, 4),
+        work_id: REFS.bangla,
+        edition_id: REFS.audioEdition,
+        state: "reading",
+        started_on: "2026-03-04",
+        finished_on: null,
+        stopped_on: null,
+        rating: null,
+        reflection: null,
+        custom_status_id: REFS.status,
+      },
+      {
+        ...own(32, 5),
+        work_id: REFS.reread,
+        edition_id: REFS.rereadEdition,
+        state: "finished",
+        started_on: "2026-01-02",
+        finished_on: "2026-01-20",
+        stopped_on: null,
+        rating: 9,
+        reflection: "Better than I remembered.\n\nEspecially the end.",
+        custom_status_id: null,
+      },
+      {
+        ...own(33, 6),
+        work_id: REFS.reread,
+        edition_id: null,
+        state: "dnf",
+        started_on: "2026-02-01",
+        finished_on: null,
+        stopped_on: "2026-02-03",
+        rating: 4,
+        reflection: null,
+        custom_status_id: null,
+      },
+    ],
+    progress_events: [
+      {
+        ...own(41, 5),
+        read_id: id(31),
+        occurred_at: at(5),
+        unit: "minutes",
+        value: 71,
+        fraction: 0.1,
+        source: "manual",
+        device: null,
+      },
+      {
+        ...own(42, 6),
+        read_id: id(31),
+        occurred_at: "2026-03-06T19:05:10.25+00:00",
+        unit: "percent",
+        value: 12.5,
+        fraction: 0.125,
+        source: "koreader",
+        device: "Kobo",
+      },
+    ],
+    reading_goals: [
+      {
+        ...own(45, 1),
+        metric: "books",
+        period: "year",
+        starts_on: "2026-01-01",
+        ends_on: "2026-12-31",
+        target: 12,
+        label: "A book a month",
+        hidden: true,
+        celebrated_at: at(9),
+      },
+    ],
+    tags: [
+      { ...own(51, 1), name: "ট্রেন", tone: "teal" },
+      { ...own(52, 2), name: "spare", tone: null },
+    ],
+    work_tags: [{ ...link(2), work_id: REFS.bangla, tag_id: REFS.tag }],
+    shelves: [
+      {
+        ...own(61, 1),
+        name: "By the window",
+        description: "Light needed",
+        kind: "manual",
+        query: null,
+        position: 0,
+      },
+      {
+        ...own(62, 2),
+        name: "Train reading",
+        description: null,
+        kind: "smart",
+        query: { tag: REFS.tag, status: REFS.status, sort: "title" },
+        position: 1,
+      },
+    ],
+    shelf_items: [
+      { ...link(2), shelf_id: REFS.manualShelf, work_id: REFS.bangla },
+      { ...link(3), shelf_id: REFS.manualShelf, work_id: REFS.plain },
+    ],
+    custom_statuses: [
+      { ...own(71, 1), name: "Slowly", base_state: "reading", position: 0 },
+    ],
+    custom_fields: [
+      { ...own(81, 1), name: "From", kind: "text", options: [], position: 0 },
+      {
+        ...own(82, 2),
+        name: "How",
+        kind: "choice",
+        options: ["Gift", "Bought"],
+        position: 1,
+      },
+    ],
+    copies: [
+      {
+        ...own(91, 1),
+        work_id: REFS.bangla,
+        edition_id: REFS.banglaEdition,
+        ownership: "owned",
+        location: "Top shelf",
+        acquired_on: "2025-12-01",
+        note: "Signed",
+      },
+    ],
+    loans: [
+      {
+        ...own(95, 1),
+        copy_id: id(91),
+        direction: "lent",
+        person: "Mitu",
+        started_on: "2026-01-05",
+        due_on: "2026-02-05",
+        returned_on: "2026-01-25",
+        note: null,
+      },
+      {
+        ...own(96, 2),
+        copy_id: id(91),
+        direction: "lent",
+        person: "Rafi",
+        started_on: "2026-03-01",
+        due_on: null,
+        returned_on: null,
+        note: "Until spring",
+      },
+    ],
+    highlights: [
+      {
+        ...own(101, 7),
+        work_id: REFS.reread,
+        read_id: id(32),
+        kind: "highlight",
+        text: "The road is the friend.",
+        note: "Read this to Mitu",
+        location: "p. 12",
+        tags: ["road"],
+        favourite: true,
+        source: "manual",
+        source_hash: null,
+      },
+      {
+        ...own(102, 8),
+        work_id: REFS.bangla,
+        read_id: null,
+        kind: "note",
+        text: null,
+        note: "রেলগাড়ি",
+        location: null,
+        tags: [],
+        favourite: false,
+        source: "kindle",
+        source_hash: "abc",
+      },
+    ],
+    automation_rules: [
+      {
+        ...own(111, 1),
+        name: "Shelve train books",
+        trigger: "book_tagged",
+        conditions: { state: null, tagId: REFS.tag, format: null },
+        action: { type: "add_to_shelf", shelfId: REFS.manualShelf },
+        enabled: false,
+      },
+    ],
+  };
+}
+
+export function exportFile(
+  tables: Record<string, unknown> = exportTables(),
+  over: Record<string, unknown> = {},
+): string {
+  return JSON.stringify({
+    format: "foldline-export",
+    version: 1,
+    exportedAt: "2026-03-10T10:00:00.000Z",
+    account: { id: FILE_USER, email: "old@example.test" },
+    tables,
+    ...over,
+  });
+}

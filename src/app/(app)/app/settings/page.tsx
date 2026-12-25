@@ -217,6 +217,18 @@ export default async function SettingsPage() {
           ))}
           <PhotosDownload />
         </ul>
+        <p className="text-sm text-muted-foreground">
+          {t.rich("data.restore", {
+            link: (chunks) => (
+              <Link
+                href="/app/import#restore"
+                className="font-medium text-amber underline-offset-4 hover:underline"
+              >
+                {chunks}
+              </Link>
+            ),
+          })}
+        </p>
       </Card>
 
       <Card icon={Trash2} title={t("delete.title")} tone="danger">
