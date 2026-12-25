@@ -7,7 +7,7 @@
 - Supabase Postgres is the source of truth. Client reads/writes go through `supabase-js`
   protected by RLS. Privileged work (enrichment, imports, KOReader sync) runs in route
   handlers / server actions with the secret key.
-- Hosting: Supabase Free tier (region: Singapore, closest to Bangladesh) + Vercel
+- Hosting: Supabase Free tier (region: Tokyo, `ap-northeast-1`) + Vercel
   (or Cloudflare) for Next.js.
 
 ## Folder structure

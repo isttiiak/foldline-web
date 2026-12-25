@@ -257,7 +257,7 @@ Dependabot config.
 Owner, before the next release:
 
 - [ ] Check that `/privacy` still matches how backups and hosting are set up, then update its text.
-- [ ] Confirm the external scheduler for `/api/cron/keepalive` is running.
+- [x] The external scheduler (cron-job.org) calls `/api/cron/keepalive` (owner, 2026-12-25).
 - [ ] Review the GitHub repository settings (alerts, branch rules).
 
 Done on 2026-12-25 (v1.6.0, no migration): rules run on every matching change (bulk, reread, import, progress),
@@ -268,7 +268,7 @@ Done on 2026-12-25 (v1.6.0, no migration): rules run on every matching change (b
 Done on 2026-12-25 (v1.7.0, migration `0016_user_limits.sql`): limits per reader, a lighter library page, Google
 covers on book cards (`/api/covers`), "Your photos" download (see `docs/ARCHITECTURE.md`).
 
-- [ ] Run `0016_user_limits.sql` on dev, then prod, once CI is green, and tick it in `docs/MIGRATIONS.md`.
+- [x] `0016_user_limits.sql` applied (2026-12-25).
 
 Next batches (proposed 2026-12-25, one per session):
 
@@ -280,9 +280,8 @@ Next batches (proposed 2026-12-25, one per session):
 
 ## Known context
 
-- The live site uses Supabase project `ugfyxuhuxyzxxeckqgcx`. Earlier notes call the same project dev, so
-  whether a separate dev project exists needs confirming (see the owner list above). Migrations are applied by the owner in the SQL Editor
-  (`docs/MIGRATIONS.md`); `create_profiles` is applied to dev.
+- There is one Supabase project for Foldline, `ugfyxuhuxyzxxeckqgcx` (Tokyo), and the live site uses it. Earlier notes
+  call it both dev and prod. Migrations go into its SQL Editor once (`docs/MIGRATIONS.md`).
 - Sign-in is Google only (`src/features/auth/config.ts`); magic link waits for custom SMTP.
 - `@swc/core` is pinned to 1.16.2 in `pnpm-workspace.yaml` (1.16.12 fails an ACL check on
   this Windows machine). Retry newer versions occasionally.
