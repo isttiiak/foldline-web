@@ -118,6 +118,13 @@ export const RATE_LIMITS = {
     limit: 120,
     windowSeconds: 600,
   },
+  // Catalogue covers drawn on photocards.
+  catalogueCover: {
+    name: "catalogue-cover",
+    per: "user",
+    limit: 60,
+    windowSeconds: 600,
+  },
   // Open Library allows 3 requests per second from an identified app.
   openLibrary: {
     name: "openlibrary",

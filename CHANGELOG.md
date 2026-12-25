@@ -281,6 +281,31 @@ Rules that act at the right moment, and never overrule you.
 
 None.
 
+## v1.7.0 (2026-12-25)
+
+Room for a big library, and all of your photos to take along.
+
+### Added
+
+- "Your photos" in Settings, "Your data": a zip of the cover photos you took and your profile photo, each
+  cover named after its book.
+
+### Changed
+
+- The library page loads far less for a big shelf: every book in brief, and only the books on screen in
+  full.
+- There is now an upper limit on what one account can keep, far above everyday use: for example 10,000
+  books, 100,000 progress entries and 1,000 cover photos of your own. Nothing already there is touched.
+
+### Fixed
+
+- "Show more" on the library page reaches the last book. It used to stop at 960.
+- Book cards show covers that come from Google Books, instead of a designed one.
+
+### Database migrations
+
+`0016_user_limits.sql`. The app works before and after it runs.
+
 ## v0.10.0 (2026-10-15)
 
 A calm reading rhythm, and your library arranged your way.

@@ -3,6 +3,7 @@ import "server-only";
 import { pruneAuthors } from "@/features/books/server/authors";
 import { removeCoverFiles } from "@/features/books/server/covers";
 import type { Supabase } from "@/features/books/server/guard";
+import { MAX_UNDO_ENTRIES } from "@/lib/limits";
 import type { Database, Json } from "@/lib/supabase/database.types";
 import { chunkItems } from "@/lib/supabase/paginate";
 
@@ -22,17 +23,44 @@ type Tables = Database["public"]["Tables"];
 
 export type { UndoOffer } from "../schemas";
 
+const SNAPSHOT = "id, kind, payload";
+
 /**
- * Forget snapshots older than a day, and the cover files only they still held.
- * Runs on each new snapshot, so no cron job is needed.
+ * Forget snapshots older than a day, and the oldest ones when there is no room for
+ * one more, with the cover files only they still held. Runs on each new snapshot,
+ * so no cron job is needed.
  */
-async function sweepExpired(supabase: Supabase): Promise<void> {
-  const { data, error } = await supabase
-    .from("undo_entries")
-    .select("id, kind, payload")
-    .lt("expires_at", new Date().toISOString())
-    .limit(50);
-  if (error || data.length === 0) return;
+async function sweepOld(supabase: Supabase): Promise<void> {
+  await forget(
+    supabase,
+    await supabase
+      .from("undo_entries")
+      .select(SNAPSHOT)
+      .lt("expires_at", new Date().toISOString())
+      .limit(MAX_UNDO_ENTRIES),
+  );
+  await forget(
+    supabase,
+    await supabase
+      .from("undo_entries")
+      .select(SNAPSHOT)
+      .order("created_at", { ascending: false })
+      .order("id")
+      .range(MAX_UNDO_ENTRIES - 1, 2 * MAX_UNDO_ENTRIES),
+  );
+}
+
+async function forget(
+  supabase: Supabase,
+  {
+    data,
+    error,
+  }: {
+    data: { id: string; kind: string; payload: Json }[] | null;
+    error: unknown;
+  },
+): Promise<void> {
+  if (error || !data?.length) return;
   await removeCoverFiles(
     supabase,
     data.flatMap((entry) => coverPathsIn(entry.kind, entry.payload)),
@@ -53,7 +81,7 @@ export async function recordUndo<K extends UndoKind>(
   label: string,
   payload: UndoPayload[K],
 ): Promise<UndoOffer | null> {
-  await sweepExpired(supabase);
+  await sweepOld(supabase);
   const { data, error } = await supabase
     .from("undo_entries")
     .insert({

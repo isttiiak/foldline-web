@@ -41,7 +41,7 @@ type Stage =
       added: number;
       alreadyThere: number;
       undoId: string | null;
-      failed: boolean;
+      failed: false | "failed" | "full";
     }
   | { kind: "undone" };
 
@@ -118,14 +118,14 @@ export function ImportFlow() {
       let added = 0;
       let alreadyThere = 0;
       let sent = 0;
-      let failed = false;
+      let failed: false | "failed" | "full" = false;
       for (const batch of batches) {
         const outcome = await importBooksAction(
           { books: batch, undoId },
           source,
         );
         if (outcome.status === "error") {
-          failed = true;
+          failed = outcome.reason === "tooMany" ? "full" : "failed";
           break;
         }
         undoId = outcome.undoId;
@@ -373,7 +373,7 @@ export function ImportFlow() {
       </p>
       {stage.failed && (
         <p role="alert" className="text-sm text-destructive">
-          {t("done.failed")}
+          {t(`done.${stage.failed}`)}
         </p>
       )}
       <p className="text-sm text-muted-foreground">{t("done.covers")}</p>

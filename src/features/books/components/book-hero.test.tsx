@@ -57,6 +57,7 @@ const baseBook: BookDetail = {
       language: "en",
       boughtFrom: null,
       coverSrc: null,
+      cardCoverSrc: null,
       hasOwnCover: false,
       hasCatalogueCover: false,
       coverDesign: "dusk",

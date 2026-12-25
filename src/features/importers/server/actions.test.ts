@@ -94,3 +94,11 @@ test("an import that failed sets off nothing", async () => {
   expect(result.status).toBe("error");
   expect(mocks.runRules).not.toHaveBeenCalled();
 });
+
+test("an import into a full library says so", async () => {
+  mocks.insertBatch.mockResolvedValue("full");
+  expect(
+    await importBooksAction({ books: [book], undoId: null }, "goodreads"),
+  ).toEqual({ status: "error", reason: "tooMany" });
+  expect(mocks.runRules).not.toHaveBeenCalled();
+});

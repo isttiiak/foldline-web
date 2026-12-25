@@ -31,13 +31,16 @@ export async function getImportKeysAction(): Promise<ImportKeys> {
   return getShelfKeys(session.supabase);
 }
 
-export type ImportBatchResult = ActionResult<{
-  status: "imported";
-  added: number;
-  /** Already on the shelf (same ISBN-13): left as they were. */
-  alreadyThere: number;
-  undoId: string | null;
-}>;
+export type ImportBatchResult = ActionResult<
+  {
+    status: "imported";
+    added: number;
+    /** Already on the shelf (same ISBN-13): left as they were. */
+    alreadyThere: number;
+    undoId: string | null;
+  },
+  "tooMany"
+>;
 
 /**
  * Add one batch of books from a Goodreads or StoryGraph export. Every batch of
@@ -86,6 +89,7 @@ export async function importBooksAction(
   }
 
   const inserted = await insertBatch(supabase, books);
+  if (inserted === "full") return { status: "error", reason: "tooMany" };
   if (!inserted) return { status: "error", reason: "generic" };
 
   // One undo entry for the whole import: the first batch makes it, later ones add to it.

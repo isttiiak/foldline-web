@@ -95,7 +95,7 @@ test("a bulk change sets off rules, and one undo takes both back", async ({
     await expect(page.getByText("Moved 2 books")).toBeVisible(SAVE);
   };
   await finishBoth();
-  await page.getByRole("button", { name: "Undo" }).click();
+  await page.getByRole("button", { name: "Undo", disabled: false }).click();
   await expect(page.getByText("Put back as it was.")).toBeVisible(SAVE);
   await expectOnShelf(page, "Done", []);
 
@@ -133,7 +133,7 @@ test("progress on a planned book sets off its rule; run now asks and can be undo
   await expect(ask).toContainText("This changes 1 book.", SAVE);
   await ask.getByRole("button", { name: "Run rules" }).click();
   await expect(rules.getByText("Updated 1 book.")).toBeVisible(SAVE);
-  await page.getByRole("button", { name: "Undo" }).click();
+  await page.getByRole("button", { name: "Undo", disabled: false }).click();
   await expect(page.getByText("Put back as it was.")).toBeVisible(SAVE);
   await expectOnShelf(page, "Later", []);
   await expectOnShelf(page, "Now", [title]);

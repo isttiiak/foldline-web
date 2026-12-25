@@ -3,6 +3,7 @@ import "server-only";
 import { authorIds, pruneAuthors } from "@/features/books/server/authors";
 import type { Supabase } from "@/features/books/server/guard";
 import { randomDesign } from "@/features/covers/designs";
+import { isLimitError } from "@/lib/limits";
 
 import type { ImportBook } from "../schemas";
 
@@ -58,12 +59,12 @@ function present<T extends Record<string, unknown>>(
  * Write a batch of imported books in a few round trips: ids are made here, so
  * works, credits, editions, reads, tags and copies each go in one insert. On a
  * failure everything this batch created is removed again (no transactions over
- * the Data API).
+ * the Data API), and "full" says the library has no room for them.
  */
 export async function insertBatch(
   supabase: Supabase,
   books: ImportBook[],
-): Promise<InsertedBatch | null> {
+): Promise<InsertedBatch | "full" | null> {
   const authors = await authorIds(
     supabase,
     uniqueByCase(
@@ -180,8 +181,10 @@ export async function insertBatch(
     .from("works")
     .insert(rows.map((row) => row.work));
   if (workError) {
+    await undo();
+    if (isLimitError(workError)) return "full";
     console.error(`[import] works insert failed: ${workError.message}`);
-    return undo();
+    return null;
   }
   const inserts = [
     ["work_authors", rows.flatMap((row) => row.credits)],

@@ -167,6 +167,17 @@ cascade`), its edition-less reads and copies, credits, tags and shelves to the k
   and merging do not set off rules. Nothing runs on a schedule: "Run rules now" previews the count,
   asks, and records an undo. Reads fail soft on `PGRST205`.
 
+- Limits per reader (`0016_user_limits.sql`): a statement trigger on every user-owned table refuses inserts
+  past its limit with SQLSTATE `54000`, and the `covers` upload policy stops at 1,000 files. A new
+  user-owned table needs a trigger too (the pgTAP test fails without one). `src/lib/limits.ts` has the
+  numbers the app plans around and `isLimitError`; actions answer with the reason `tooMany`.
+- Library page (`src/features/library/server/queries.ts`): a slim row for every book (filters, order,
+  counts), then only the books on screen in full. Search words are read only when searching.
+- Catalogue covers for canvas use: `/api/covers/<edition id>` fetches the cover of the reader's own edition
+  from known cover hosts only (`src/features/covers/origins.ts`, also the CSP list), redirects included.
+- Photo download (`src/features/export/photo-zip.ts`): zipped in the browser from signed links, so its size
+  never meets a server limit.
+
 ### Later phases
 
 - Later: `people`, `imports`, Kindle `My Clippings.txt` import, opt-in shared Bengali catalogue,

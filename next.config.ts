@@ -4,12 +4,7 @@ import createNextIntlPlugin from "next-intl/plugin";
 
 import { Brand, Errors } from "./messages/en.json";
 
-const COVER_IMAGE_ORIGINS = [
-  "https://covers.openlibrary.org",
-  "https://books.google.com",
-  "https://books.googleusercontent.com",
-  "https://lh3.googleusercontent.com",
-];
+import { COVER_IMAGE_ORIGINS } from "./src/features/covers/origins";
 
 function supabaseOrigin(): string {
   const raw = process.env.NEXT_PUBLIC_SUPABASE_URL;
