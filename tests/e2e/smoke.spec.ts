@@ -82,3 +82,18 @@ test("responses carry security headers and CSP", async ({ request }) => {
     "https://covers.openlibrary.org",
   );
 });
+
+test("the CSP allows no script or data from a CDN", async ({ request }) => {
+  const csp = (await request.get("/")).headers()["content-security-policy"];
+  expect(csp).not.toMatch(/jsdelivr|projectnaptha|unpkg/);
+});
+
+test("an unknown address gets a calm page with a way back", async ({
+  page,
+}) => {
+  const response = await page.goto("/no-such-page");
+  expect(response?.status()).toBe(404);
+  await expect(page).toHaveTitle(/Page not found/);
+  await page.getByRole("link", { name: "Back to the start" }).click();
+  await expect(page).toHaveURL(/\/$/);
+});

@@ -17,6 +17,25 @@
     "openMenu": "Open menu",
     "loading": "Turning the page"
   },
+  "Errors": {
+    "app": {
+      "title": "We could not open this page",
+      "body": "Something went wrong on our side while loading. Your books are safe, nothing was changed.",
+      "retry": "Try again",
+      "back": "Back to your library"
+    },
+    "site": {
+      "title": "Something went wrong",
+      "body": "This page did not load. Please try again in a moment.",
+      "retry": "Try again"
+    },
+    "notFound": {
+      "metaTitle": "Page not found",
+      "title": "This page is not here",
+      "body": "The link may be old, or not quite right.",
+      "back": "Back to the start"
+    }
+  },
   "Home": {
     "metaTitle": "Foldline: a calm, private reading tracker",
     "eyebrow": "A free reading tracker for everyone",

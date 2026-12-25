@@ -7,7 +7,6 @@ import type { ProgressUnit } from "@/features/progress/fraction";
 import { newestReadFirst } from "@/features/reads/order";
 import {
   applyLibraryView,
-  countByState,
   PAGE_SIZE,
   type LibraryParams,
   type LibraryRow,
@@ -85,17 +84,10 @@ async function readStatuses(
 /**
  * The reader's books for the library page: searched, filtered and sorted. State
  * lives on a work's latest read, and search runs in memory with Bengali-aware
- * phonetic matching across titles, metadata, authors, ISBNs, and tags.
+ * phonetic matching across titles, metadata, authors, ISBNs, and tags. Throws when
+ * the books cannot be read: an empty shelf must only ever mean "no books yet".
  */
 export async function getLibrary(params: LibraryParams): Promise<Library> {
-  const empty: Library = {
-    books: [],
-    total: 0,
-    hasMore: false,
-    counts: countByState([]),
-    hasBooks: false,
-    seriesNames: [],
-  };
   const supabase = await createClient();
 
   const linksRead = getBookLinks(supabase);
@@ -115,8 +107,7 @@ export async function getLibrary(params: LibraryParams): Promise<Library> {
       .range(from, to),
   );
   if (error) {
-    console.error(`[library] read failed: ${error.message}`);
-    return empty;
+    throw new Error(`[library] read failed: ${error.message}`);
   }
 
   const [{ tagsByWork, shelvesByWork }, allTags, statuses] = await Promise.all([

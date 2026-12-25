@@ -1,5 +1,6 @@
 import "server-only";
 
+import { fetchAllPages } from "@/lib/supabase/paginate";
 import { createClient } from "@/lib/supabase/server";
 
 import { findDuplicates } from "../duplicates";
@@ -20,16 +21,19 @@ export type DuplicateSet = {
 /** Books on the reader's shelf that look like the same book, oldest first in each set. */
 export async function getDuplicateSets(): Promise<DuplicateSet[]> {
   const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("works")
-    .select(
-      `id, title,
+  const { data, error } = await fetchAllPages((from, to) =>
+    supabase
+      .from("works")
+      .select(
+        `id, title,
        work_authors(position, role, authors(name)),
        editions!editions_work_id_user_id_fkey(isbn_13, isbn_10),
        reads(id)`,
-    )
-    .order("created_at", { ascending: true })
-    .limit(1000);
+      )
+      .order("created_at", { ascending: true })
+      .order("id")
+      .range(from, to),
+  );
   if (error) {
     console.error(`[merge] duplicates read failed: ${error.message}`);
     return [];

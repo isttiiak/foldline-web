@@ -1,12 +1,9 @@
 import "server-only";
 
+import { fetchAllPages } from "@/lib/supabase/paginate";
 import { createClient } from "@/lib/supabase/server";
 
 import { buildRhythm, rhythmYears, tallyDays, type Rhythm } from "../compute";
-
-const PAGE = 1000;
-/** A year of progress entries is rarely more than a few hundred; this is a safe ceiling. */
-const MAX_PAGES = 20;
 
 /** A timestamp as the reader's local date (YYYY-MM-DD). */
 function localDate(timeZone: string) {
@@ -37,28 +34,25 @@ export async function getRhythm(
   // A day either side covers any time zone; dates outside the year are ignored.
   const from = `${year - 1}-12-31T00:00:00Z`;
   const to = `${year + 1}-01-02T00:00:00Z`;
-  const dates: string[] = [];
-  for (let page = 0; page < MAX_PAGES; page += 1) {
-    const { data, error } = await supabase
-      .from("progress_events")
-      .select("occurred_at")
-      .gte("occurred_at", from)
-      .lt("occurred_at", to)
-      .order("occurred_at")
-      .range(page * PAGE, page * PAGE + PAGE - 1);
-    if (error) {
-      console.error(`[rhythm] progress read failed: ${error.message}`);
-      break;
-    }
-    dates.push(...data.map((row) => toLocal(row.occurred_at)));
-    if (data.length < PAGE) break;
-  }
 
-  const [reads, firstEvent] = await Promise.all([
-    supabase
-      .from("reads")
-      .select("started_on, finished_on, stopped_on")
-      .limit(5000),
+  const [entries, reads, firstEvent] = await Promise.all([
+    fetchAllPages((first, last) =>
+      supabase
+        .from("progress_events")
+        .select("occurred_at")
+        .gte("occurred_at", from)
+        .lt("occurred_at", to)
+        .order("occurred_at")
+        .order("id")
+        .range(first, last),
+    ),
+    fetchAllPages((first, last) =>
+      supabase
+        .from("reads")
+        .select("started_on, finished_on, stopped_on")
+        .order("id")
+        .range(first, last),
+    ),
     supabase
       .from("progress_events")
       .select("occurred_at")
@@ -66,14 +60,18 @@ export async function getRhythm(
       .limit(1)
       .maybeSingle(),
   ]);
+  if (entries.error) {
+    console.error(`[rhythm] progress read failed: ${entries.error.message}`);
+  }
   if (reads.error) {
     console.error(`[rhythm] reads read failed: ${reads.error.message}`);
   }
 
+  const dates = entries.data.map((row) => toLocal(row.occurred_at));
   let firstYear: number | null = firstEvent.data
     ? Number(toLocal(firstEvent.data.occurred_at).slice(0, 4))
     : null;
-  for (const read of reads.data ?? []) {
+  for (const read of reads.data) {
     for (const date of [read.started_on, read.finished_on, read.stopped_on]) {
       if (!date) continue;
       dates.push(date);

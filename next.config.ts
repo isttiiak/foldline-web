@@ -2,6 +2,8 @@ import { withSerwist } from "@serwist/turbopack";
 import type { NextConfig } from "next";
 import createNextIntlPlugin from "next-intl/plugin";
 
+import { Brand, Errors } from "./messages/en.json";
+
 const COVER_IMAGE_ORIGINS = [
   "https://covers.openlibrary.org",
   "https://books.google.com",
@@ -48,6 +50,14 @@ function buildCsp(isDev: boolean, extraConnectOrigins: string[] = []): string {
 }
 
 const nextConfig: NextConfig = {
+  env: {
+    // Only the lines global-error.tsx needs: importing messages/en.json there
+    // would ship the whole file with every page.
+    SITE_ERROR_MESSAGES: JSON.stringify({
+      Brand,
+      Errors: { site: Errors.site },
+    }),
+  },
   // Keep the dev-only Next.js badge clear of the sidebar Sign out button.
   devIndicators: { position: "bottom-right" },
   async headers() {
@@ -65,11 +75,7 @@ const nextConfig: NextConfig = {
           },
           {
             key: "Content-Security-Policy",
-            value: buildCsp(isDev, [
-              "https://cdn.jsdelivr.net",
-              "https://fastly.jsdelivr.net",
-              "https://tessdata.projectnaptha.com",
-            ]),
+            value: buildCsp(isDev),
           },
         ],
       },

@@ -88,7 +88,11 @@ export type BookDetail = {
 const toNumber = (value: number | string | null) =>
   value === null ? null : Number(value);
 
-/** One of the reader's books with everything its page shows, or null (once per request). */
+/**
+ * One of the reader's books with everything its page shows, or null when it is not
+ * theirs (once per request). Throws when the read fails, so a hiccup never looks
+ * like a missing book.
+ */
 export const getBook = cache(async function getBook(
   workId: string,
 ): Promise<BookDetail | null> {
@@ -111,8 +115,7 @@ export const getBook = cache(async function getBook(
     })
     .maybeSingle();
   if (error) {
-    console.error(`[book] read failed: ${error.message}`);
-    return null;
+    throw new Error(`[book] read failed: ${error.message}`);
   }
   if (!work) return null;
 

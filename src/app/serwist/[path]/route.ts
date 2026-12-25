@@ -15,6 +15,9 @@ export const { dynamic, dynamicParams, revalidate, generateStaticParams, GET } =
   createSerwistRoute({
     swSrc: "src/worker/sw.ts",
     additionalPrecacheEntries: [{ url: "/offline", revision }],
+    // The scanner files are large and rarely used: fetched when a reader scans,
+    // never at install.
+    globIgnores: ["**/node_modules/**/*", "public/scan/**"],
     useNativeEsbuild: true,
     esbuildOptions: {
       define: {

@@ -1,8 +1,10 @@
+import { OCR_PATHS } from "../scan/assets";
+
 export type OcrLanguage = "eng+ben" | "eng" | "ben";
 
 /**
- * Run Tesseract.js OCR strictly in the browser, downloading language data on
- * demand and terminating the worker as soon as recognition completes.
+ * Run Tesseract.js OCR strictly in the browser, loading language data from
+ * Foldline itself on demand and terminating the worker as soon as recognition completes.
  */
 export async function runCopyrightOcr(
   image: File | Blob,
@@ -11,6 +13,7 @@ export async function runCopyrightOcr(
 ): Promise<string> {
   const { createWorker } = await import("tesseract.js");
   const worker = await createWorker(language, undefined, {
+    ...OCR_PATHS,
     logger: (message) => {
       if (
         message.status === "recognizing text" &&
