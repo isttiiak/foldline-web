@@ -160,8 +160,12 @@ cascade`), its edition-less reads and copies, credits, tags and shelves to the k
 - Rules engine (`0015_automation_rules.sql`, `src/features/automation/`): `automation_rules`
   (`name`, `trigger` in `'read_state_changed'|'book_tagged'|'book_added'`, `conditions jsonb`,
   `action jsonb`, `enabled`). Managed in "Quiet rules" on `/app/shelves` and evaluated in
-  TypeScript on read state updates, tagging, book creation, on-demand reconciliation, and
-  optional `/api/cron/rules`. Reads fail soft on `PGRST205`.
+  TypeScript. `runRules(supabase, { trigger, workIds, readId? })` in `server/engine.ts` runs right after
+  the change that sets rules off: state changes (one book, bulk, reread, progress that starts a book),
+  tagging (one book, bulk) and adding (by hand, import). New code that changes state, tags or adds
+  books must call it. It never throws, and returns what it changed so a bulk undo covers it. Undoing
+  and merging do not set off rules. Nothing runs on a schedule: "Run rules now" previews the count,
+  asks, and records an undo. Reads fail soft on `PGRST205`.
 
 ### Later phases
 

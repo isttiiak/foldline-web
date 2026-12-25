@@ -260,6 +260,27 @@ Your progress stays yours, and your days land on the right date.
 
 None.
 
+## v1.6.0 (2026-12-25)
+
+Rules that act at the right moment, and never overrule you.
+
+### Changed
+
+- "Run rules now" first says how many books it would change and asks. Afterwards it can be undone for a
+  day. Each rule looks only at books its own "When" could have happened to.
+- The optional nightly rules job (`/api/cron/rules`) is gone: it could put back a book you had moved by
+  hand. If something calls that address on a schedule, remove it.
+
+### Fixed
+
+- Quiet rules also act when you change or tag several books at once, start a book again, import books, or
+  log progress on a book you had not started. Undoing a bulk change takes back what rules did as well.
+- Changing an earlier read of a book no longer sets off rules about the book's state now.
+
+### Database migrations
+
+None.
+
 ## v0.10.0 (2026-10-15)
 
 A calm reading rhythm, and your library arranged your way.

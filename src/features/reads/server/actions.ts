@@ -1,6 +1,6 @@
 "use server";
 
-import { runAutomationRules } from "@/features/automation/server/engine";
+import { runRules } from "@/features/automation/server/engine";
 import { refreshLibrary, signedInClient } from "@/features/books/server/guard";
 import { RATE_LIMITS } from "@/features/rate-limit/policies";
 import { type ActionResult, invalidFields } from "@/lib/action-result";
@@ -95,10 +95,10 @@ export async function updateReadAction(
       .update({ custom_status_id: null })
       .eq("id", read.id)
       .not("custom_status_id", "is", null);
-    await runAutomationRules(supabase, {
+    await runRules(supabase, {
       trigger: "read_state_changed",
-      workId: read.work_id,
-      state,
+      workIds: [read.work_id],
+      readId: read.id,
     });
   }
 
@@ -151,6 +151,10 @@ export async function startRereadAction(
     console.error(`[reads] reread failed: ${error.message}`);
     return generic;
   }
+  await runRules(supabase, {
+    trigger: "read_state_changed",
+    workIds: [workId],
+  });
   refreshLibrary();
   return { status: "started", readId: read.id };
 }

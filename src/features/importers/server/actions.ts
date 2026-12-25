@@ -3,6 +3,7 @@
 import { after } from "next/server";
 import { getTranslations } from "next-intl/server";
 
+import { runRules } from "@/features/automation/server/engine";
 import { refreshLibrary, signedInClient } from "@/features/books/server/guard";
 import { getShelfKeys } from "@/features/books/server/queries";
 import { enrichEdition } from "@/features/metadata/server/enrich";
@@ -125,6 +126,12 @@ export async function importBooksAction(
     );
     undoId = offer?.id ?? null;
   }
+
+  // Undoing the import removes its books, and with them whatever rules added.
+  await runRules(supabase, {
+    trigger: "book_added",
+    workIds: inserted.workIds,
+  });
 
   // Fill gaps (covers, descriptions) from the catalogues after replying.
   const toEnrich = inserted.editionsWithIsbn.slice(0, ENRICH_PER_BATCH);

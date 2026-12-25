@@ -146,6 +146,9 @@ test("highlights hub, year-end letter, scanners, photocards and rules work end-t
   await expect(rulesSection.getByText("Active", { exact: true })).toBeVisible();
 
   await rulesSection.getByRole("button", { name: "Run rules now" }).click();
+  const ask = page.getByRole("alertdialog");
+  await expect(ask).toContainText("This changes 1 book.", SAVE);
+  await ask.getByRole("button", { name: "Run rules" }).click();
   await expect(rulesSection.getByText("Updated 1 book.")).toBeVisible(SAVE);
 
   await rulesSection.getByRole("button", { name: "Pause rule" }).click();
