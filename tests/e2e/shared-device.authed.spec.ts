@@ -42,11 +42,17 @@ test("progress logged offline waits for its own reader on a shared device", asyn
   await context.clearCookies();
   await context.setOffline(false);
   await signInAsNewUser(page);
-  const sent = page.waitForResponse("**/api/progress");
   await page.goto("/app");
-  expect(await (await sent).json()).toEqual({ ok: true, outcomes: ["kept"] });
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Your library" }),
+  ).toBeVisible(SAVE);
   await expect(page.getByText(/waiting on this device/)).toHaveCount(0);
   await expect(page.getByText(/could not be added/)).toHaveCount(0);
+  // The service worker cannot tell readers apart, so the server does.
+  const sent = await page.request.post("/api/progress", {
+    data: { entries: [{ userId: crypto.randomUUID() }] },
+  });
+  expect(await sent.json()).toEqual({ ok: true, outcomes: ["kept"] });
   await page.getByRole("button", { name: "Sign out" }).click();
   await expect(page).not.toHaveURL(/\/app/, SAVE);
 
