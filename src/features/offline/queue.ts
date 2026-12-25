@@ -15,6 +15,11 @@ import {
 
 export type QueuedProgress = LogProgressInput & {
   entryId: string;
+  /**
+   * Whose entry this is, so it never lands on (or is lost to) someone else who
+   * signs in on this device. Entries from before v1.5.0 have none.
+   */
+  userId?: string;
   /** When it was saved on this device, for ordering. */
   queuedAt: number;
 };
@@ -55,11 +60,13 @@ export async function listQueued(): Promise<QueuedProgress[]> {
   return all.sort((a, b) => a.queuedAt - b.queuedAt);
 }
 
-export async function countQueued(): Promise<number> {
-  const db = await database();
-  const count = await db.count(STORE);
-  db.close();
-  return count;
+/** Whether an entry is this reader's, or has no owner on record. */
+const isOwn = (entry: QueuedProgress, userId: string) =>
+  !entry.userId || entry.userId === userId;
+
+/** How many entries of this reader wait on the device. */
+export async function countQueued(userId: string): Promise<number> {
+  return (await listQueued()).filter((entry) => isOwn(entry, userId)).length;
 }
 
 async function removeQueued(ids: string[]): Promise<void> {
@@ -70,7 +77,12 @@ async function removeQueued(ids: string[]): Promise<void> {
   db.close();
 }
 
-export async function clearQueue(): Promise<void> {
+/** Forget this reader's entries, or, without a reader, everything. */
+export async function clearQueue(userId?: string): Promise<void> {
+  if (userId) {
+    const own = (await listQueued()).filter((entry) => isOwn(entry, userId));
+    return removeQueued(own.map((entry) => entry.entryId));
+  }
   const db = await database();
   await db.clear(STORE);
   db.close();
@@ -79,6 +91,7 @@ export async function clearQueue(): Promise<void> {
 export type FlushSummary = {
   logged: number;
   rejected: number;
+  /** Still waiting, not counting another reader's entries. */
   remaining: number;
   /** Why sending stopped early, if it did. */
   stopped: "signedOut" | "later" | null;
@@ -86,24 +99,27 @@ export type FlushSummary = {
 
 /**
  * Which entries of a sent batch can leave the queue: everything stored or
- * turned away for good. Entries to retry stay, in order.
+ * turned away for good. Entries to retry stay, in order, and so do another
+ * reader's (`kept`): they wait until that reader is back.
  */
 export function settleBatch(
   batch: Pick<QueuedProgress, "entryId">[],
   outcomes: SyncOutcome[],
 ) {
   const done: string[] = [];
+  const kept: string[] = [];
   let logged = 0;
   let rejected = 0;
   let retry = 0;
   batch.forEach(({ entryId }, index) => {
     const outcome = outcomes[index] ?? "retry";
     if (outcome === "retry") retry += 1;
+    else if (outcome === "kept") kept.push(entryId);
     else done.push(entryId);
     if (outcome === "logged") logged += 1;
     if (outcome === "rejected") rejected += 1;
   });
-  return { done, logged, rejected, retry };
+  return { done, kept, logged, rejected, retry };
 }
 
 /** The entry as the server reads it: the queue's own bookkeeping stays here. */
@@ -120,8 +136,12 @@ async function sendAll(fetcher: typeof fetch): Promise<FlushSummary> {
     remaining: 0,
     stopped: null,
   };
+  // Another reader's entries, skipped so they never block this reader's.
+  const kept = new Set<string>();
   for (;;) {
-    const queued = await listQueued();
+    const queued = (await listQueued()).filter(
+      (entry) => !kept.has(entry.entryId),
+    );
     summary.remaining = queued.length;
     if (queued.length === 0) return summary;
 
@@ -145,7 +165,9 @@ async function sendAll(fetcher: typeof fetch): Promise<FlushSummary> {
     await removeQueued(settled.done);
     summary.logged += settled.logged;
     summary.rejected += settled.rejected;
-    summary.remaining = queued.length - settled.done.length;
+    settled.kept.forEach((entryId) => kept.add(entryId));
+    summary.remaining =
+      queued.length - settled.done.length - settled.kept.length;
     if (settled.retry > 0) {
       summary.stopped = "later";
       return summary;

@@ -11,6 +11,7 @@ import { LibraryToolbar } from "@/features/library/components/library-toolbar";
 import { libraryHref, parseLibraryParams } from "@/features/library/query";
 import { getLibrary } from "@/features/library/server/queries";
 import { getCustomStatuses } from "@/features/custom/server/queries";
+import { TimezoneOffer } from "@/features/profile/components/timezone-offer";
 import { getProfile } from "@/features/profile/server/queries";
 import { getShelves, getTags } from "@/features/shelves/server/queries";
 import { cn } from "@/lib/utils";
@@ -32,6 +33,9 @@ export default async function LibraryPage({ searchParams }: PageProps<"/app">) {
     getShelves(),
     getCustomStatuses(),
   ]);
+
+  const timezoneOffer = profile?.timezone === "UTC" &&
+    !profile.timezoneAsked && <TimezoneOffer />;
 
   const addButton = (
     <Link
@@ -67,6 +71,7 @@ export default async function LibraryPage({ searchParams }: PageProps<"/app">) {
             </Link>
           </div>
         </EmptyShelf>
+        {timezoneOffer}
       </div>
     );
   }
@@ -84,6 +89,7 @@ export default async function LibraryPage({ searchParams }: PageProps<"/app">) {
         </div>
         {addButton}
       </div>
+      {timezoneOffer}
       <GoalsCard goals={goals} />
       <LibraryToolbar
         params={params}

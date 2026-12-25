@@ -32,6 +32,7 @@ import {
 } from "@/components/ui/sheet";
 import { signOutAction } from "@/features/auth/server/actions";
 import { OfflineStatus } from "@/features/offline/components/offline-status";
+import { ReaderProvider } from "@/features/offline/components/reader-context";
 import { clearDeviceData } from "@/features/offline/device";
 import { flushProgressQueue } from "@/features/offline/queue";
 import { CommandPalette } from "@/features/palette/components/command-palette";
@@ -154,6 +155,7 @@ function PaletteButton({
 }
 
 export type ShellUser = {
+  id: string;
   email: string | null;
   name: string | null;
   avatarSrc: string | null;
@@ -195,7 +197,7 @@ function AccountFooter({
           )}
         </span>
       </Link>
-      <form action={signOut}>
+      <form action={() => signOut(user.id)}>
         <button
           type="submit"
           className="group flex w-full press items-center gap-3 rounded-xl px-3 py-2.5 font-medium text-muted-foreground hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/60 focus-visible:outline-none"
@@ -215,9 +217,9 @@ function AccountFooter({
  * Send anything still waiting, then forget this device's copy of the reader's
  * pages and queue before signing out (a shared phone shows nothing of them).
  */
-async function signOut() {
+async function signOut(userId: string) {
   await flushProgressQueue().catch(() => null);
-  await clearDeviceData().catch(() => undefined);
+  await clearDeviceData(userId).catch(() => undefined);
   await signOutAction();
 }
 
@@ -249,80 +251,82 @@ export function AppShell({
   }, []);
 
   return (
-    <div className="relative isolate flex min-h-full flex-1">
-      <SkipLink />
-      <AmbientGlow className="opacity-60" />
-      <CommandPalette
-        open={paletteOpen}
-        onOpenChange={setPaletteOpen}
-        showStats={showStats}
-      />
+    <ReaderProvider userId={user.id}>
+      <div className="relative isolate flex min-h-full flex-1">
+        <SkipLink />
+        <AmbientGlow className="opacity-60" />
+        <CommandPalette
+          open={paletteOpen}
+          onOpenChange={setPaletteOpen}
+          showStats={showStats}
+        />
 
-      <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col gap-8 border-r border-sidebar-border bg-sidebar/70 px-4 py-6 backdrop-blur-md md:flex">
-        <Wordmark href="/app" className="px-2" />
-        <PaletteButton onClick={() => setPaletteOpen(true)} />
-        <NavLinks pillId="nav-pill-desktop" showStats={showStats} />
-        <div className="mt-auto">
-          <AccountFooter user={user} />
-        </div>
-      </aside>
+        <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col gap-8 border-r border-sidebar-border bg-sidebar/70 px-4 py-6 backdrop-blur-md md:flex">
+          <Wordmark href="/app" className="px-2" />
+          <PaletteButton onClick={() => setPaletteOpen(true)} />
+          <NavLinks pillId="nav-pill-desktop" showStats={showStats} />
+          <div className="mt-auto">
+            <AccountFooter user={user} />
+          </div>
+        </aside>
 
-      <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex items-center justify-between border-b border-sidebar-border px-4 py-3 md:hidden">
-          <Wordmark href="/app" />
-          <div className="flex items-center gap-1">
-            <Button
-              variant="ghost"
-              size="icon-lg"
-              aria-label={tPalette("open")}
-              onClick={() => setPaletteOpen(true)}
-            >
-              <Search aria-hidden />
-            </Button>
-            <Sheet open={open} onOpenChange={setOpen}>
-              <SheetTrigger
-                render={
-                  <Button
-                    variant="ghost"
-                    size="icon-lg"
-                    aria-label={t("openMenu")}
-                  />
-                }
+        <div className="flex min-w-0 flex-1 flex-col">
+          <header className="flex items-center justify-between border-b border-sidebar-border px-4 py-3 md:hidden">
+            <Wordmark href="/app" />
+            <div className="flex items-center gap-1">
+              <Button
+                variant="ghost"
+                size="icon-lg"
+                aria-label={tPalette("open")}
+                onClick={() => setPaletteOpen(true)}
               >
-                <Menu aria-hidden />
-              </SheetTrigger>
-              <SheetContent
-                side="left"
-                closeLabel={t("close")}
-                className="w-72 bg-sidebar px-4 py-6"
-              >
-                <SheetTitle className="sr-only">{t("openMenu")}</SheetTitle>
-                <Wordmark href="/app" className="mb-6 px-2" />
-                <NavLinks
-                  pillId="nav-pill-mobile"
-                  showStats={showStats}
-                  onNavigate={() => setOpen(false)}
-                />
-                <div className="mt-auto">
-                  <AccountFooter
-                    user={user}
+                <Search aria-hidden />
+              </Button>
+              <Sheet open={open} onOpenChange={setOpen}>
+                <SheetTrigger
+                  render={
+                    <Button
+                      variant="ghost"
+                      size="icon-lg"
+                      aria-label={t("openMenu")}
+                    />
+                  }
+                >
+                  <Menu aria-hidden />
+                </SheetTrigger>
+                <SheetContent
+                  side="left"
+                  closeLabel={t("close")}
+                  className="w-72 bg-sidebar px-4 py-6"
+                >
+                  <SheetTitle className="sr-only">{t("openMenu")}</SheetTitle>
+                  <Wordmark href="/app" className="mb-6 px-2" />
+                  <NavLinks
+                    pillId="nav-pill-mobile"
+                    showStats={showStats}
                     onNavigate={() => setOpen(false)}
                   />
-                </div>
-              </SheetContent>
-            </Sheet>
-          </div>
-        </header>
+                  <div className="mt-auto">
+                    <AccountFooter
+                      user={user}
+                      onNavigate={() => setOpen(false)}
+                    />
+                  </div>
+                </SheetContent>
+              </Sheet>
+            </div>
+          </header>
 
-        <main
-          id="main"
-          tabIndex={-1}
-          className="mx-auto flex w-full max-w-5xl flex-1 flex-col px-4 py-8 outline-none sm:px-6 sm:py-10"
-        >
-          <UndoProvider>{children}</UndoProvider>
-        </main>
+          <main
+            id="main"
+            tabIndex={-1}
+            className="mx-auto flex w-full max-w-5xl flex-1 flex-col px-4 py-8 outline-none sm:px-6 sm:py-10"
+          >
+            <UndoProvider>{children}</UndoProvider>
+          </main>
+        </div>
+        <OfflineStatus />
       </div>
-      <OfflineStatus />
-    </div>
+    </ReaderProvider>
   );
 }

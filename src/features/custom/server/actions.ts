@@ -3,6 +3,7 @@
 import { z } from "zod";
 
 import { refreshLibrary, signedInClient } from "@/features/books/server/guard";
+import { saveSettings } from "@/features/profile/server/settings";
 import { RATE_LIMITS } from "@/features/rate-limit/policies";
 import { type ActionResult, invalidFields } from "@/lib/action-result";
 
@@ -55,23 +56,10 @@ export async function setRatingScaleAction(
   if (!session) return rateLimited;
   const { supabase, user } = session;
 
-  const { data: row } = await supabase
-    .from("profiles")
-    .select("settings")
-    .eq("id", user.id)
-    .maybeSingle();
-  if (!row) return generic;
-  const current =
-    row.settings &&
-    typeof row.settings === "object" &&
-    !Array.isArray(row.settings)
-      ? row.settings
-      : {};
-  const { error } = await supabase
-    .from("profiles")
-    .update({ settings: { ...current, rating_scale: parsed.data } })
-    .eq("id", user.id);
-  if (error) return failed("rating scale", error.message);
+  const problem = await saveSettings(supabase, user.id, {
+    rating_scale: parsed.data,
+  });
+  if (problem) return failed("rating scale", problem);
   refreshLibrary();
   return saved;
 }

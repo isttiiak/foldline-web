@@ -247,20 +247,22 @@ Done on 2026-12-15: Priority Queue items #4 through #9 (migrations `0014_highlig
 
 Done on 2026-12-25 (v1.4.1, no migration): scanner files self-hosted (`/scan`, see `docs/ARCHITECTURE.md`),
 error and not-found pages, bulk dates in the reader's time zone, rhythm and duplicates past 1,000 rows,
-Next.js 16.5.3. Signed-in e2e was NOT run: see the first item below.
+Next.js 16.5.3.
+
+Done on 2026-12-25 (v1.5.0, no migration): signed-in e2e in CI (`e2e-signed-in` job, local Supabase),
+hosted projects need `E2E_SIGNED_IN=1`; queued offline progress carries its reader's id; the device's time
+zone is offered once (`settings.timezone_asked`); `saveSettings` is the one way to change `profiles.settings`;
+Dependabot config.
 
 Owner, before the next release:
 
-- [ ] Check whether `.env.local` points at `ugfyxuhuxyzxxeckqgcx`. The live site uses that project, and the
-      signed-in e2e tests create and delete users. Do not run them until this is confirmed.
 - [ ] Check that `/privacy` still matches how backups and hosting are set up, then update its text.
 - [ ] Confirm the external scheduler for `/api/cron/keepalive` is running.
 - [ ] Review the GitHub repository settings (alerts, branch rules).
 
 Next batches (proposed 2026-12-25, one per session):
 
-1. [ ] Trust: signed-in e2e in CI against a local Supabase; Dependabot config; store the user id with queued
-       offline progress; offer the browser's time zone once (it defaults to UTC).
+1. [x] Trust (done 2026-12-25, v1.5.0).
 2. [ ] Rules engine: also run on bulk changes, rereads, imports and progress that starts a book; respect each
        rule's trigger in "Run rules now" and the cron, so a manual change is never undone.
 3. [ ] Scale: per-user row and file limits, a lighter library query, Google covers in photocards, cover photos

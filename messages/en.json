@@ -848,6 +848,13 @@
     "title": "Your profile",
     "private": "Only you can see this page. Foldline has no public profiles.",
     "unavailable": "Your profile could not be loaded just now. Please refresh in a moment.",
+    "timezoneOffer": {
+      "title": "Use {zone} time?",
+      "body": "Your reading days are set to UTC for now. You can change this any time in your profile.",
+      "use": "Use it",
+      "keep": "Keep UTC",
+      "error": "That could not be saved. Please try again in a moment."
+    },
     "hero": {
       "unnamed": "Reader",
       "detailsLabel": "About your account",
