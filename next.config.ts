@@ -4,7 +4,13 @@ import createNextIntlPlugin from "next-intl/plugin";
 
 import { Brand, Errors } from "./messages/en.json";
 
-import { COVER_IMAGE_ORIGINS } from "./src/features/covers/origins";
+import {
+  COVER_IMAGE_ORIGINS,
+  COVER_REDIRECT_ORIGINS,
+} from "./src/features/covers/origins";
+
+/** Every address a catalogue cover passes through. */
+const COVER_SOURCES = [...COVER_IMAGE_ORIGINS, ...COVER_REDIRECT_ORIGINS];
 
 function supabaseOrigin(): string {
   const raw = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -13,13 +19,7 @@ function supabaseOrigin(): string {
 
 function buildCsp(isDev: boolean, extraConnectOrigins: string[] = []): string {
   const supabase = supabaseOrigin();
-  const imgSources = [
-    "'self'",
-    "blob:",
-    "data:",
-    supabase,
-    ...COVER_IMAGE_ORIGINS,
-  ]
+  const imgSources = ["'self'", "blob:", "data:", supabase, ...COVER_SOURCES]
     .filter(Boolean)
     .join(" ");
   const connectSources = ["'self'", supabase, ...extraConnectOrigins]
@@ -90,7 +90,7 @@ const nextConfig: NextConfig = {
           { key: "Cache-Control", value: "no-cache" },
           {
             key: "Content-Security-Policy",
-            value: buildCsp(isDev, COVER_IMAGE_ORIGINS),
+            value: buildCsp(isDev, COVER_SOURCES),
           },
         ],
       },

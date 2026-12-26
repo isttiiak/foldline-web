@@ -97,3 +97,32 @@ test("an unknown address gets a calm page with a way back", async ({
   await page.getByRole("link", { name: "Back to the start" }).click();
   await expect(page).toHaveURL(/\/$/);
 });
+
+test("covers may load from the catalogues and where they redirect, nowhere else", async ({
+  request,
+}) => {
+  const sources = (policy: string, name: string) =>
+    policy
+      .split("; ")
+      .find((part) => part.startsWith(`${name} `))!
+      .split(" ")
+      .filter((source) => source.startsWith("https://"));
+  const covers = [
+    "https://covers.openlibrary.org",
+    // Open Library sends the browser on to these.
+    "https://archive.org",
+    "https://*.us.archive.org",
+    "https://books.google.com",
+    "https://books.googleusercontent.com",
+    "https://lh3.googleusercontent.com",
+  ];
+  const page = (await request.get("/")).headers()["content-security-policy"]!;
+  expect(sources(page, "img-src").sort()).toEqual([...covers].sort());
+  // The service worker fetches covers itself, so its own policy needs them too.
+  const worker = (await request.get("/serwist/sw.js")).headers()[
+    "content-security-policy"
+  ]!;
+  expect(sources(worker, "connect-src")).toEqual(
+    expect.arrayContaining(covers),
+  );
+});
