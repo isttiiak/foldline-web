@@ -8,8 +8,7 @@ import { refreshLibrary, signedInClient } from "@/features/books/server/guard";
 import { getShelfKeys } from "@/features/books/server/queries";
 import { enrichEdition } from "@/features/metadata/server/enrich";
 import { RATE_LIMITS } from "@/features/rate-limit/policies";
-import { importPayloadSchema } from "@/features/undo/schemas";
-import { recordUndo } from "@/features/undo/server/undo";
+import { addToImportUndo } from "@/features/undo/server/import-undo";
 import type { ActionResult } from "@/lib/action-result";
 
 import {
@@ -93,43 +92,16 @@ export async function importBooksAction(
   if (!inserted) return { status: "error", reason: "generic" };
 
   // One undo entry for the whole import: the first batch makes it, later ones add to it.
-  let undoId = parsed.data.undoId;
-  const added = {
-    workIds: inserted.workIds,
-    authorIds: inserted.createdAuthors,
-    tagIds: inserted.createdTags,
-  };
-  const existing = undoId
-    ? await supabase
-        .from("undo_entries")
-        .select("payload")
-        .eq("id", undoId)
-        .eq("kind", "import")
-        .maybeSingle()
-    : null;
-  const before = existing?.data
-    ? importPayloadSchema.safeParse(existing.data.payload)
-    : null;
-  if (undoId && before?.success) {
-    await supabase
-      .from("undo_entries")
-      .update({
-        payload: {
-          workIds: [...before.data.workIds, ...added.workIds],
-          authorIds: [...before.data.authorIds, ...added.authorIds],
-          tagIds: [...before.data.tagIds, ...added.tagIds],
-        },
-      })
-      .eq("id", undoId);
-  } else {
-    const offer = await recordUndo(
-      supabase,
-      "import",
-      t("undoLabel", { source: t(`sources.${source as ImportSource}`) }),
-      added,
-    );
-    undoId = offer?.id ?? null;
-  }
+  const undoId = await addToImportUndo(
+    supabase,
+    parsed.data.undoId,
+    t("undoLabel", { source: t(`sources.${source as ImportSource}`) }),
+    {
+      workIds: inserted.workIds,
+      authorIds: inserted.createdAuthors,
+      tagIds: inserted.createdTags,
+    },
+  );
 
   // Undoing the import removes its books, and with them whatever rules added.
   await runRules(supabase, {

@@ -79,11 +79,21 @@ export const mergeEditionsPayloadSchema = z.object({
 });
 export type MergeEditionsPayload = z.infer<typeof mergeEditionsPayloadSchema>;
 
-/** The books an import added, and the authors it created for them. */
+/**
+ * The books an import added, and the authors and tags it created for them. A restore
+ * from an export also creates the rest, and fills empty profile details.
+ */
 export const importPayloadSchema = z.object({
   workIds: ids,
   authorIds: ids.default([]),
   tagIds: ids.default([]),
+  shelfIds: ids.default([]),
+  statusIds: ids.default([]),
+  fieldIds: ids.default([]),
+  goalIds: ids.default([]),
+  ruleIds: ids.default([]),
+  /** What each detail was filled with. */
+  profile: z.record(z.string(), z.unknown()).default({}),
 });
 export type ImportPayload = z.infer<typeof importPayloadSchema>;
 

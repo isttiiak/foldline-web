@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 
 import { ImportFlow } from "@/features/importers/components/import-flow";
+import { RestoreFlow } from "@/features/restore/components/restore-flow";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("Import");
@@ -19,6 +20,7 @@ export default async function ImportPage() {
         <p className="max-w-2xl text-sm text-muted-foreground">{t("intro")}</p>
       </div>
       <ImportFlow />
+      <RestoreFlow />
     </div>
   );
 }

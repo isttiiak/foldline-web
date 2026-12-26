@@ -24,8 +24,8 @@ vi.mock("@/features/books/server/queries", () => ({ getShelfKeys: vi.fn() }));
 vi.mock("@/features/metadata/server/enrich", () => ({
   enrichEdition: vi.fn(),
 }));
-vi.mock("@/features/undo/server/undo", () => ({
-  recordUndo: async () => ({ id: "undo", label: "" }),
+vi.mock("@/features/undo/server/import-undo", () => ({
+  addToImportUndo: async () => "undo",
 }));
 vi.mock("./insert", () => ({ insertBatch: mocks.insertBatch }));
 

@@ -306,6 +306,38 @@ Room for a big library, and all of your photos to take along.
 
 `0016_user_limits.sql`. The app works before and after it runs.
 
+## v1.7.1 (2026-12-25)
+
+### Fixed
+
+- The privacy policy names the right storage region: Tokyo, not Singapore.
+
+### Database migrations
+
+None.
+
+## v1.8.0 (2026-12-25)
+
+Your download is a real backup now: it comes back in.
+
+### Added
+
+- Restore from Foldline, on the Import page: choose the JSON file from "Download my data", see what is in
+  it, and bring it back into this account or a new one. Books, reads, progress, ratings, highlights, tags,
+  shelves, goals, loans, rules and your own fields all return with their dates. Books already on your shelf
+  stay exactly as they are, and the whole restore can be undone for a day.
+- Your photos zip can follow as a second step: each cover finds its book again.
+
+### Fixed
+
+- Undoing an import also removes cover photos added to its books since.
+- Importing many books by authors with Bangla names no longer risks a request that is too long.
+- Downloads are sent in pieces, so a very large library can still be downloaded.
+
+### Database migrations
+
+None.
+
 ## v0.10.0 (2026-10-15)
 
 A calm reading rhythm, and your library arranged your way.

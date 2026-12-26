@@ -19,8 +19,9 @@ import { getSessionUser } from "@/lib/auth";
 const FORMATS = ["json", "csv", "markdown"] as const;
 type Format = (typeof FORMATS)[number];
 
-function download(body: BodyInit, type: string, filename: string) {
-  return new NextResponse(body, {
+/** Sent in pieces: hosts cap how large an answer in one piece may be. */
+function download(body: string | Blob, type: string, filename: string) {
+  return new NextResponse(new Blob([body]).stream(), {
     headers: {
       "content-type": type,
       "content-disposition": `attachment; filename="${filename}"`,

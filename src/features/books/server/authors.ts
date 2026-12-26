@@ -6,6 +6,8 @@ import { uniqueNames } from "@/lib/text";
 import type { Supabase } from "./guard";
 
 const IN_CHUNK_SIZE = 100;
+/** Names travel in the address, where a Bangla letter takes nine characters. */
+const NAMES_PER_READ = 25;
 
 /** The reader's author rows for these names: existing ones reused, the rest created. */
 export async function authorIds(
@@ -15,12 +17,16 @@ export async function authorIds(
   const ids = new Map<string, string>();
   if (names.length === 0) return { ids, created: [] };
 
-  const { data: existing, error } = await supabase
-    .from("authors")
-    .select("id, name")
-    .in("name", names);
-  if (error) return null;
-  for (const author of existing) ids.set(author.name.toLowerCase(), author.id);
+  for (const batch of chunkItems(names, NAMES_PER_READ)) {
+    const { data: existing, error } = await supabase
+      .from("authors")
+      .select("id, name")
+      .in("name", batch);
+    if (error) return null;
+    for (const author of existing) {
+      ids.set(author.name.toLowerCase(), author.id);
+    }
+  }
 
   const missing = names.filter((name) => !ids.has(name.toLowerCase()));
   if (missing.length === 0) return { ids, created: [] };
