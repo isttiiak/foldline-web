@@ -39,19 +39,6 @@ export default async function LibraryPage({ searchParams }: PageProps<"/app">) {
   const timezoneOffer = profile?.timezone === "UTC" &&
     !profile.timezoneAsked && <TimezoneOffer />;
 
-  const addButton = (
-    <Link
-      href="/app/add"
-      className={cn(
-        buttonVariants({ size: "lg" }),
-        "h-11 gap-2 rounded-xl px-5",
-      )}
-    >
-      <BookPlus className="size-4" aria-hidden />
-      {hasBooks ? t("add") : t("addFirst")}
-    </Link>
-  );
-
   if (!hasBooks) {
     return (
       <div className="flex flex-1 flex-col gap-10">
@@ -60,7 +47,16 @@ export default async function LibraryPage({ searchParams }: PageProps<"/app">) {
         </h1>
         <EmptyShelf title={t("emptyTitle")} body={t("emptyBody")}>
           <div className="flex flex-wrap justify-center gap-2">
-            {addButton}
+            <Link
+              href="/app/add"
+              className={cn(
+                buttonVariants({ size: "lg" }),
+                "h-11 gap-2 rounded-xl px-5",
+              )}
+            >
+              <BookPlus className="size-4" aria-hidden />
+              {t("addFirst")}
+            </Link>
             <Link
               href="/app/import"
               className={cn(
@@ -80,16 +76,13 @@ export default async function LibraryPage({ searchParams }: PageProps<"/app">) {
 
   return (
     <div className="flex flex-1 flex-col gap-8">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div className="flex flex-col gap-1">
-          <h1 className="text-4xl font-semibold tracking-tight">
-            <span className="text-sunrise">{t("title")}</span>
-          </h1>
-          <p className="text-sm text-muted-foreground" aria-live="polite">
-            {t("count", { count: total })}
-          </p>
-        </div>
-        {addButton}
+      <div className="flex flex-col gap-1">
+        <h1 className="text-4xl font-semibold tracking-tight">
+          <span className="text-sunrise">{t("title")}</span>
+        </h1>
+        <p className="text-sm text-muted-foreground" aria-live="polite">
+          {t("count", { count: total })}
+        </p>
       </div>
       {timezoneOffer}
       <GoalsCard goals={goals} />

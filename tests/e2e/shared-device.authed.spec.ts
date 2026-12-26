@@ -74,9 +74,11 @@ test.describe("on a device in Dhaka", () => {
     await expect(offer).toHaveCount(0, SAVE);
 
     await page.goto("/app/profile");
-    await expect(page.locator('select[name="timezone"]')).toHaveValue(
-      "Asia/Dhaka",
-    );
+    await expect(
+      page
+        .getByRole("list", { name: "About your account" })
+        .getByText("Asia/Dhaka"),
+    ).toBeVisible();
   });
 
   test("keeping UTC is remembered", async ({ page }) => {

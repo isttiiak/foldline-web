@@ -1,12 +1,19 @@
 "use client";
 
 import { motion } from "motion/react";
-import { Image as ImageIcon, Pencil } from "lucide-react";
+import {
+  Combine,
+  Ellipsis,
+  Image as ImageIcon,
+  Pencil,
+  Trash2,
+} from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
+import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/ui/menu";
 import { libraryHref } from "@/features/library/query";
 import { MergeBookDialog } from "@/features/merge/components/merge-book-dialog";
 import { PhotocardDialog } from "@/features/photocards/components/photocard-dialog";
@@ -44,6 +51,10 @@ export function BookHero({
   const languageName = useLanguageName();
   const [editing, setEditing] = useState(false);
   const [sharingCard, setSharingCard] = useState(false);
+  const [asking, setAsking] = useState<"merge" | "delete" | null>(null);
+  const moreRef = useRef<HTMLButtonElement>(null);
+  const tMerge = useTranslations("Merge");
+  const tDelete = useTranslations("BookDetail.delete");
   const [from, to] = coverColours(book.title);
   const primary =
     book.editions.find((e) => e.id === edition?.id) ?? book.editions[0];
@@ -193,15 +204,48 @@ export function BookHero({
               <ImageIcon className="size-4 text-amber" aria-hidden />
               {t("shareCard")}
             </Button>
-            <MergeBookDialog
-              workId={book.id}
-              title={book.title}
-              authors={book.authors}
-            />
-            <DeleteBookDialog workId={book.id} title={book.title} />
+            <Menu>
+              <MenuTrigger
+                render={
+                  <Button
+                    ref={moreRef}
+                    variant="ghost"
+                    className="h-10 gap-2 rounded-xl px-4 text-muted-foreground"
+                  />
+                }
+              >
+                <Ellipsis className="size-4" aria-hidden />
+                {t("more")}
+              </MenuTrigger>
+              <MenuContent>
+                <MenuItem onClick={() => setAsking("merge")}>
+                  <Combine className="size-4" aria-hidden />
+                  {tMerge("open")}
+                </MenuItem>
+                <MenuItem tone="danger" onClick={() => setAsking("delete")}>
+                  <Trash2 className="size-4" aria-hidden />
+                  {tDelete("open")}
+                </MenuItem>
+              </MenuContent>
+            </Menu>
           </div>
         </div>
       </div>
+      <MergeBookDialog
+        workId={book.id}
+        title={book.title}
+        authors={book.authors}
+        open={asking === "merge"}
+        onOpenChange={(open) => setAsking(open ? "merge" : null)}
+        returnTo={moreRef}
+      />
+      <DeleteBookDialog
+        workId={book.id}
+        title={book.title}
+        open={asking === "delete"}
+        onOpenChange={(open) => setAsking(open ? "delete" : null)}
+        returnTo={moreRef}
+      />
       <WorkSheet book={book} open={editing} onOpenChange={setEditing} />
       <PhotocardDialog
         open={sharingCard}

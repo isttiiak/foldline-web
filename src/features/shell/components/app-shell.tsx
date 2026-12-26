@@ -11,14 +11,13 @@ import {
   Quote,
   Search,
   Settings,
-  UserRound,
   type LucideIcon,
 } from "lucide-react";
 import { motion } from "motion/react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 
 import { AmbientGlow } from "@/components/ambient-glow";
 import { SkipLink } from "@/components/skip-link";
@@ -42,27 +41,20 @@ import { springs } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
 type NavKey =
-  | "library"
-  | "shelves"
-  | "highlights"
-  | "stats"
-  | "goals"
-  | "add"
-  | "profile"
-  | "settings";
+  "library" | "shelves" | "highlights" | "stats" | "goals" | "settings";
 type NavItem = { key: NavKey; href: string; icon: LucideIcon };
 
-// Add items here as their routes land (import).
+// Adding a book is a button of its own, and the reader's name opens their profile.
 const NAV_ITEMS: NavItem[] = [
   { key: "library", href: "/app", icon: Library },
   { key: "shelves", href: "/app/shelves", icon: LibraryBig },
   { key: "highlights", href: "/app/highlights", icon: Quote },
   { key: "stats", href: "/app/stats", icon: BarChart3 },
   { key: "goals", href: "/app/goals", icon: Flag },
-  { key: "add", href: "/app/add", icon: BookPlus },
-  { key: "profile", href: "/app/profile", icon: UserRound },
   { key: "settings", href: "/app/settings", icon: Settings },
 ];
+
+const ADD_PATH = "/app/add";
 
 function isActive(pathname: string, href: string) {
   return href === "/app" ? pathname === "/app" : pathname.startsWith(href);
@@ -124,6 +116,73 @@ function NavLinks({
   );
 }
 
+/** The one thing readers come to do most: always at the top. */
+function AddBookLink({ onNavigate }: { onNavigate?: () => void }) {
+  const t = useTranslations("AppNav");
+  const active = isActive(usePathname(), ADD_PATH);
+  return (
+    <Link
+      href={ADD_PATH}
+      onClick={onNavigate}
+      aria-current={active ? "page" : undefined}
+      className={cn(
+        "flex h-11 press items-center justify-center gap-2 rounded-xl border border-amber/30 bg-amber/10 font-medium text-amber hover:bg-amber/15 focus-visible:ring-3 focus-visible:ring-ring/60 focus-visible:outline-none",
+        active && "bg-amber/20",
+      )}
+    >
+      <BookPlus className="size-5" aria-hidden />
+      {t("add")}
+    </Link>
+  );
+}
+
+/**
+ * Phones: the places readers go most, one tap away, and the rest under Menu.
+ */
+function BottomBar({ menu }: { menu: React.ReactNode }) {
+  const t = useTranslations("AppNav");
+  const pathname = usePathname();
+  const items = [
+    { key: "library", href: "/app", icon: Library },
+    { key: "shelves", href: "/app/shelves", icon: LibraryBig },
+    { key: "add", href: ADD_PATH, icon: BookPlus },
+    { key: "highlights", href: "/app/highlights", icon: Quote },
+  ] as const;
+  return (
+    <nav
+      aria-label={t("quickLabel")}
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-sidebar-border bg-sidebar/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md md:hidden"
+    >
+      <ul className="grid h-16 grid-cols-5">
+        {items.map(({ key, href, icon: Icon }) => {
+          const active = isActive(pathname, href);
+          return (
+            <li key={key}>
+              <Link
+                href={href}
+                aria-current={active ? "page" : undefined}
+                className={cn(
+                  BAR_ITEM,
+                  active ? "text-amber" : "text-muted-foreground",
+                )}
+              >
+                <Icon className="size-5" aria-hidden />
+                {t(key)}
+              </Link>
+            </li>
+          );
+        })}
+        <li>{menu}</li>
+      </ul>
+    </nav>
+  );
+}
+
+const BAR_ITEM =
+  "flex size-full flex-col items-center justify-center gap-1 text-[0.6875rem] font-medium outline-none focus-visible:ring-3 focus-visible:ring-ring/60 focus-visible:ring-inset";
+
+const isMac = () => /Mac|iPhone|iPad/.test(navigator.platform);
+
 /** Opens the command palette; shows the keyboard shortcut where there is a keyboard. */
 function PaletteButton({
   onClick,
@@ -133,6 +192,11 @@ function PaletteButton({
   className?: string;
 }) {
   const t = useTranslations("Palette");
+  const mac = useSyncExternalStore(
+    () => () => {},
+    isMac,
+    () => false,
+  );
   return (
     <button
       type="button"
@@ -148,7 +212,7 @@ function PaletteButton({
         aria-hidden
         className="hidden rounded-md border px-1.5 py-0.5 font-sans text-xs md:inline"
       >
-        ⌘K
+        {mac ? "⌘K" : "Ctrl K"}
       </kbd>
     </button>
   );
@@ -235,6 +299,7 @@ export function AppShell({
 }) {
   const t = useTranslations("Common");
   const tPalette = useTranslations("Palette");
+  const tNav = useTranslations("AppNav");
   const [open, setOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
 
@@ -261,70 +326,75 @@ export function AppShell({
           showStats={showStats}
         />
 
-        <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col gap-8 border-r border-sidebar-border bg-sidebar/70 px-4 py-6 backdrop-blur-md md:flex">
-          <Wordmark href="/app" className="px-2" />
-          <PaletteButton onClick={() => setPaletteOpen(true)} />
-          <NavLinks pillId="nav-pill-desktop" showStats={showStats} />
-          <div className="mt-auto">
-            <AccountFooter user={user} />
+        <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 overflow-y-auto border-r border-sidebar-border bg-sidebar/70 backdrop-blur-md md:block">
+          {/* At least the screen's height, so the account sits at the bottom; on a short screen it all scrolls. */}
+          <div className="flex min-h-full flex-col gap-5 px-4 py-6">
+            <Wordmark href="/app" className="px-2" />
+            <div className="flex flex-col gap-2">
+              <AddBookLink />
+              <PaletteButton onClick={() => setPaletteOpen(true)} />
+            </div>
+            <NavLinks pillId="nav-pill-desktop" showStats={showStats} />
+            <div className="mt-auto">
+              <AccountFooter user={user} />
+            </div>
           </div>
         </aside>
 
         <div className="flex min-w-0 flex-1 flex-col">
           <header className="flex items-center justify-between border-b border-sidebar-border px-4 py-3 md:hidden">
             <Wordmark href="/app" />
-            <div className="flex items-center gap-1">
-              <Button
-                variant="ghost"
-                size="icon-lg"
-                aria-label={tPalette("open")}
-                onClick={() => setPaletteOpen(true)}
-              >
-                <Search aria-hidden />
-              </Button>
-              <Sheet open={open} onOpenChange={setOpen}>
-                <SheetTrigger
-                  render={
-                    <Button
-                      variant="ghost"
-                      size="icon-lg"
-                      aria-label={t("openMenu")}
-                    />
-                  }
-                >
-                  <Menu aria-hidden />
-                </SheetTrigger>
-                <SheetContent
-                  side="left"
-                  closeLabel={t("close")}
-                  className="w-72 bg-sidebar px-4 py-6"
-                >
-                  <SheetTitle className="sr-only">{t("openMenu")}</SheetTitle>
-                  <Wordmark href="/app" className="mb-6 px-2" />
-                  <NavLinks
-                    pillId="nav-pill-mobile"
-                    showStats={showStats}
-                    onNavigate={() => setOpen(false)}
-                  />
-                  <div className="mt-auto">
-                    <AccountFooter
-                      user={user}
-                      onNavigate={() => setOpen(false)}
-                    />
-                  </div>
-                </SheetContent>
-              </Sheet>
-            </div>
+            <Button
+              variant="ghost"
+              size="icon-lg"
+              aria-label={tPalette("open")}
+              onClick={() => setPaletteOpen(true)}
+            >
+              <Search aria-hidden />
+            </Button>
           </header>
 
           <main
             id="main"
             tabIndex={-1}
-            className="mx-auto flex w-full max-w-5xl flex-1 flex-col px-4 py-8 outline-none sm:px-6 sm:py-10"
+            className="mx-auto flex w-full max-w-5xl flex-1 flex-col px-4 pt-8 pb-28 outline-none sm:px-6 sm:pt-10 md:pb-10"
           >
             <UndoProvider>{children}</UndoProvider>
           </main>
         </div>
+        <BottomBar
+          menu={
+            <Sheet open={open} onOpenChange={setOpen}>
+              <SheetTrigger
+                aria-label={t("openMenu")}
+                className={cn(BAR_ITEM, "text-muted-foreground")}
+              >
+                <Menu className="size-5" aria-hidden />
+                {tNav("menu")}
+              </SheetTrigger>
+              <SheetContent
+                side="left"
+                closeLabel={t("close")}
+                className="w-72 overflow-y-auto bg-sidebar px-4 py-6"
+              >
+                <SheetTitle className="sr-only">{t("openMenu")}</SheetTitle>
+                <Wordmark href="/app" className="mb-2 px-2" />
+                <AddBookLink onNavigate={() => setOpen(false)} />
+                <NavLinks
+                  pillId="nav-pill-mobile"
+                  showStats={showStats}
+                  onNavigate={() => setOpen(false)}
+                />
+                <div className="mt-auto">
+                  <AccountFooter
+                    user={user}
+                    onNavigate={() => setOpen(false)}
+                  />
+                </div>
+              </SheetContent>
+            </Sheet>
+          }
+        />
         <OfflineStatus />
       </div>
     </ReaderProvider>

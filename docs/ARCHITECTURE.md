@@ -188,6 +188,10 @@ cascade`), its edition-less reads and copies, credits, tags and shelves to the k
 - Speed: pages just seen are kept in the browser for 30 seconds (`staleTimes`). Every action that changes data
   must call `refreshLibrary()` or `revalidatePath`, and signing out clears everything. Photo links come from
   `signedLinks` (`src/lib/supabase/signed-links.ts`), which reuses a link per reader so browsers keep their copy.
+- Layout rules (`src/features/shell/components/app-shell.tsx`): one way to each place. "Add book" lives in the
+  menu and the phone's bottom bar only. Anything fixed to the bottom sits above that bar (`bottom-22
+md:bottom-4`). Outside pictures use `ImageOr`, which falls back when they cannot load. Rare or destructive
+  actions go into a `Menu` (`src/components/ui/menu.tsx`) and still ask first.
 
 ### Later phases
 

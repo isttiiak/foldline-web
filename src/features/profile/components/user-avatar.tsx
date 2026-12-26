@@ -1,5 +1,4 @@
-import Image from "next/image";
-
+import { ImageOr } from "@/components/image-or";
 import { cn } from "@/lib/utils";
 
 import { initials } from "../schemas";
@@ -19,6 +18,7 @@ export function UserAvatar({
   size: number;
   className?: string;
 }) {
+  const letters = <span aria-hidden>{initials(name)}</span>;
   return (
     <span
       className={cn(
@@ -28,17 +28,15 @@ export function UserAvatar({
       style={{ width: size, height: size, fontSize: size * 0.38 }}
     >
       {src ? (
-        <Image
+        <ImageOr
           src={src}
-          alt=""
           width={size}
           height={size}
-          unoptimized
-          referrerPolicy="no-referrer"
           className="size-full object-cover"
+          fallback={letters}
         />
       ) : (
-        <span aria-hidden>{initials(name)}</span>
+        letters
       )}
     </span>
   );

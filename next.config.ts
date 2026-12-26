@@ -60,8 +60,9 @@ const nextConfig: NextConfig = {
     // (revalidatePath in the server actions), so it never hides a change.
     staleTimes: { dynamic: 30 },
   },
-  // Keep the dev-only Next.js badge clear of the sidebar Sign out button.
-  devIndicators: { position: "bottom-right" },
+  // Keep the dev-only Next.js badge clear of "Sign out" and the phone's bottom bar,
+  // and out of the way of the browser tests altogether.
+  devIndicators: process.env.CI ? false : { position: "top-right" },
   async headers() {
     const isDev = process.env.NODE_ENV === "development";
     return [

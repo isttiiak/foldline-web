@@ -34,8 +34,11 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
-  reporter: process.env.CI ? "github" : "list",
+  // In CI: failures on the pull request, and each test as it finishes in the log.
+  reporter: process.env.CI ? [["github"], ["list"]] : "list",
   use: {
+    // A click that cannot happen fails soon, not after the whole test's time.
+    actionTimeout: 30_000,
     baseURL,
     trace: "on-first-retry",
   },

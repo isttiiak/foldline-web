@@ -126,7 +126,6 @@ export default async function BookPage({
             )}
             shelfIds={organising.shelfIds}
           />
-          <EditionsSection book={book} />
           <CopiesSection
             workId={book.id}
             copies={copies}
@@ -134,6 +133,8 @@ export default async function BookPage({
           />
         </div>
       </div>
+
+      <EditionsSection book={book} />
     </div>
   );
 }

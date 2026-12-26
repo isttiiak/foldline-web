@@ -1,15 +1,9 @@
 "use client";
 
-import { Camera, Check, Loader2, RotateCcw } from "lucide-react";
+import { Camera, Check, Loader2 } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useTranslations } from "next-intl";
-import {
-  startTransition,
-  useActionState,
-  useId,
-  useRef,
-  useState,
-} from "react";
+import { startTransition, useActionState, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { springs } from "@/lib/motion";
@@ -21,17 +15,24 @@ import { UserAvatar } from "./user-avatar";
 
 const idle: AvatarState = { status: "idle" };
 
-/** Change the profile photo: pick, shrink in the browser, upload; or go back to Google's. */
+/**
+ * The profile photo with a camera button on it: pick, shrink in the browser, upload.
+ * With `children` beside it; removing an own photo is offered while editing.
+ */
 export function AvatarEditor({
   avatarSrc,
   name,
   hasOwnPhoto,
   hasProviderPhoto,
+  editing,
+  children,
 }: {
   avatarSrc: string | null;
   name: string | null;
   hasOwnPhoto: boolean;
   hasProviderPhoto: boolean;
+  editing: boolean;
+  children: React.ReactNode;
 }) {
   const t = useTranslations("Profile.photo");
   const inputRef = useRef<HTMLInputElement>(null);
@@ -45,7 +46,7 @@ export function AvatarEditor({
     removeAvatarAction,
     idle,
   );
-  const hintId = useId();
+  const label = t(hasOwnPhoto || hasProviderPhoto ? "change" : "add");
 
   const busy = preparing || uploading || removing;
   const latest =
@@ -84,33 +85,30 @@ export function AvatarEditor({
   }
 
   return (
-    <div className="flex flex-col items-center gap-5 text-center sm:flex-row sm:text-left">
-      <div className="relative">
-        <UserAvatar
-          src={avatarSrc}
-          name={name}
-          size={96}
-          className="ring-2 ring-amber/40"
-        />
-        <AnimatePresence>
-          {busy && (
-            <motion.span
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              className="absolute inset-0 flex items-center justify-center rounded-full bg-background/60"
-            >
-              <Loader2 className="size-6 animate-spin text-amber" aria-hidden />
-            </motion.span>
-          )}
-        </AnimatePresence>
-      </div>
-
-      <div className="flex flex-col gap-3">
-        <p id={hintId} className="text-sm text-muted-foreground">
-          {t("hint")}
-        </p>
-        <div className="flex flex-wrap justify-center gap-2 sm:justify-start">
+    <div className="flex flex-col gap-3">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:gap-6">
+        <div className="relative w-fit rounded-full bg-[linear-gradient(135deg,var(--amber),var(--rose),var(--teal))] p-1 shadow-[0_18px_40px_-16px_rgb(240_122_90/0.7)]">
+          <UserAvatar
+            src={avatarSrc}
+            name={name}
+            size={120}
+            className="ring-4 ring-card"
+          />
+          <AnimatePresence>
+            {busy && (
+              <motion.span
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                className="absolute inset-1 flex items-center justify-center rounded-full bg-background/60"
+              >
+                <Loader2
+                  className="size-6 animate-spin text-amber"
+                  aria-hidden
+                />
+              </motion.span>
+            )}
+          </AnimatePresence>
           <input
             ref={inputRef}
             type="file"
@@ -122,50 +120,55 @@ export function AvatarEditor({
           />
           <Button
             type="button"
-            size="lg"
-            className="h-10 gap-2 rounded-xl px-4"
+            variant="secondary"
+            className="absolute right-0 bottom-0 size-10 rounded-full border-border p-0 shadow-lg ring-4 ring-card"
             disabled={busy}
-            aria-describedby={hintId}
+            aria-label={label}
+            title={label}
             onClick={() => inputRef.current?.click()}
           >
-            <Camera className="size-4" aria-hidden />
-            {t(hasOwnPhoto || hasProviderPhoto ? "change" : "add")}
+            <Camera className="size-4.5" aria-hidden />
           </Button>
+        </div>
+        {children}
+      </div>
+      {editing && (
+        <p className="text-sm text-muted-foreground">
+          {t("hint")}
           {hasOwnPhoto && (
-            <Button
-              type="button"
-              variant="outline"
-              size="lg"
-              className="h-10 gap-2 rounded-xl px-4"
-              disabled={busy}
-              onClick={() => startTransition(() => remove())}
-            >
-              <RotateCcw className="size-4" aria-hidden />
-              {t(hasProviderPhoto ? "useProvider" : "remove")}
-            </Button>
-          )}
-        </div>
-        <div aria-live="polite" className="min-h-5 text-sm">
-          {error ? (
-            <p role="alert" className="text-destructive">
-              {t(`errors.${error}`)}
-            </p>
-          ) : (
-            latest.status === "saved" &&
-            !busy && (
-              <motion.p
-                key={latest.savedAt}
-                initial={{ opacity: 0, y: 4 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={springs.gentle}
-                className="flex items-center justify-center gap-1.5 text-teal sm:justify-start"
+            <>
+              {" "}
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => startTransition(() => remove())}
+                className="rounded font-medium text-amber underline-offset-4 hover:underline focus-visible:ring-3 focus-visible:ring-ring/60 focus-visible:outline-none disabled:opacity-50"
               >
-                <Check className="size-4" aria-hidden />
-                {t("saved")}
-              </motion.p>
-            )
+                {t(hasProviderPhoto ? "useProvider" : "remove")}
+              </button>
+            </>
           )}
-        </div>
+        </p>
+      )}
+      <div aria-live="polite" className="text-sm empty:hidden">
+        {error ? (
+          <p role="alert" className="text-destructive">
+            {t(`errors.${error}`)}
+          </p>
+        ) : (
+          latest.status === "saved" &&
+          !busy && (
+            <motion.p
+              initial={{ opacity: 0, y: 4 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={springs.gentle}
+              className="flex items-center gap-1.5 text-teal"
+            >
+              <Check className="size-4" aria-hidden />
+              {t("saved")}
+            </motion.p>
+          )
+        )}
       </div>
     </div>
   );

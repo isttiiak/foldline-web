@@ -273,6 +273,9 @@ covers on book cards (`/api/covers`), "Your photos" download (see `docs/ARCHITEC
 Done on 2026-12-25 (v1.8.0, no migration): restore from a Foldline export, with photos as a second step (see
 `docs/ARCHITECTURE.md`).
 
+Done on 2026-12-26 (v1.9.0 and v1.10.0, no migration): functions moved next to the database, pages kept for 30
+seconds, one profile card, simpler menu, library filters, book page and settings.
+
 Next batches (proposed 2026-12-25, one per session):
 
 1. [x] Trust (done 2026-12-25, v1.5.0).

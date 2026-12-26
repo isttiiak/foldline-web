@@ -1,12 +1,13 @@
 "use client";
 
-import { CalendarDays, Loader2, Trash2 } from "lucide-react";
+import { CalendarDays, Ellipsis, Loader2, Trash2 } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
 import { useId, useOptimistic, useState, useTransition } from "react";
 
 import { ChoiceChips } from "@/components/choice-chips";
 import { fieldClass } from "@/components/form-field";
 import { Button } from "@/components/ui/button";
+import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/ui/menu";
 import { READ_STATES, type ReadState } from "@/features/books/schemas";
 import type { BookEdition, BookRead } from "@/features/books/server/queries";
 import { setReadStatusAction } from "@/features/custom/server/actions";
@@ -369,21 +370,33 @@ export function ReadEditor({
               variant="ghost"
               size="sm"
               className="rounded-lg"
+              autoFocus
               onClick={() => setConfirmDelete(false)}
             >
               {t("delete.keep")}
             </Button>
           </>
         ) : (
-          <Button
-            variant="ghost"
-            size="sm"
-            className="gap-1.5 rounded-lg text-muted-foreground"
-            onClick={() => setConfirmDelete(true)}
-          >
-            <Trash2 className="size-3.5" aria-hidden />
-            {t("delete.open")}
-          </Button>
+          <Menu>
+            <MenuTrigger
+              render={
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="ml-auto h-9 gap-1.5 rounded-lg text-muted-foreground"
+                />
+              }
+            >
+              <Ellipsis className="size-4" aria-hidden />
+              {t("more")}
+            </MenuTrigger>
+            <MenuContent>
+              <MenuItem tone="danger" onClick={() => setConfirmDelete(true)}>
+                <Trash2 className="size-4" aria-hidden />
+                {t("delete.open")}
+              </MenuItem>
+            </MenuContent>
+          </Menu>
         )}
       </div>
 

@@ -357,6 +357,32 @@ Pages open much sooner.
 
 None.
 
+## v1.10.0 (2026-12-26)
+
+One place for everything, and fewer things in the way.
+
+### Changed
+
+- Your profile is one card. The camera on your photo changes it, and "Edit profile" turns the same card
+  into the form and back.
+- The menu: "Add book" is a button at the top, your name opens your profile, and on a short screen the
+  whole menu scrolls. On a phone the main places sit in a bar at the bottom.
+- The library shows books sooner: one "Filters" button instead of a row of boxes, what is on shows as
+  chips you can take off, and goals take a single line.
+- On a book's page, merging, removing and deleting a read are under "More". Tags save by themselves, and
+  editions have the full width.
+- Settings are in four groups, with links to jump between them.
+
+### Fixed
+
+- A cover that cannot be loaded gives way to the designed one instead of a broken picture.
+- The search shortcut reads "Ctrl K" where there is no Command key.
+- A profile that could not be saved keeps everything you typed.
+
+### Database migrations
+
+None.
+
 ## v0.10.0 (2026-10-15)
 
 A calm reading rhythm, and your library arranged your way.

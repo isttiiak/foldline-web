@@ -106,7 +106,7 @@ export function OfflineStatus() {
   return (
     <div
       aria-live="polite"
-      className="pointer-events-none fixed inset-x-0 bottom-4 z-40 flex justify-center px-4"
+      className="pointer-events-none fixed inset-x-0 bottom-22 z-40 flex justify-center px-4 md:bottom-4"
     >
       <AnimatePresence>
         {show && (

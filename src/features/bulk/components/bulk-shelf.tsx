@@ -216,7 +216,7 @@ export function BulkShelf({
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 16 }}
             transition={springs.gentle}
-            className="sticky bottom-4 z-30 flex flex-col gap-3 rounded-2xl border border-amber/25 bg-card/95 p-3 shadow-lg backdrop-blur-md"
+            className="sticky bottom-22 z-30 flex flex-col gap-3 rounded-2xl border border-amber/25 bg-card/95 p-3 shadow-lg backdrop-blur-md md:bottom-4"
           >
             <div className="flex flex-wrap items-center gap-2">
               <p
