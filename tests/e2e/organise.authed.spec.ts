@@ -36,6 +36,16 @@ async function open(page: Page, title: string) {
 const shelfBooks = (page: Page) =>
   page.getByRole("list", { name: "Your books" }).getByRole("link");
 
+/** The library's filters wait behind one button (which works once the page is ready). */
+async function openFilter(page: Page, label: string) {
+  const filter = page.getByLabel(label, { exact: true });
+  await expect(async () => {
+    if (!(await filter.isVisible()))
+      await page.getByRole("button", { name: /^Filters/ }).click();
+    await expect(filter).toBeVisible({ timeout: 2_000 });
+  }).toPass(SAVE);
+}
+
 test("tags, manual shelves and smart shelves", async ({ page }) => {
   await signInAsNewUser(page);
   const tagged = `Tagged ${Date.now()}`;
@@ -77,14 +87,7 @@ test("tags, manual shelves and smart shelves", async ({ page }) => {
 
   // The library filters by tag and by shelf.
   await page.goto("/app");
-  await expect(async () => {
-    const tag = page.getByLabel("Tag", { exact: true });
-    if (!(await tag.isVisible()))
-      await page.getByRole("button", { name: /^Filters/ }).click();
-    await expect(tag).toBeVisible({
-      timeout: 2_000,
-    });
-  }).toPass(SAVE);
+  await openFilter(page, "Tag");
   await page.getByLabel("Tag", { exact: true }).selectOption({ label: "cosy" });
   await expect(page).toHaveURL(/tag=/, SAVE);
   await expect(shelfBooks(page)).toHaveCount(1, SAVE);
@@ -157,6 +160,7 @@ test("custom statuses, rating scale and custom fields", async ({ page }) => {
 
   // The library filters by the status.
   await page.goto("/app");
+  await openFilter(page, "Your status");
   await page
     .getByLabel("Your status", { exact: true })
     .selectOption({ label: "Up next" });
