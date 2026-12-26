@@ -383,6 +383,17 @@ One place for everything, and fewer things in the way.
 
 None.
 
+## v1.10.1 (2026-12-26)
+
+### Fixed
+
+- Covers from Open Library show again. It keeps them on archive.org, which our own security settings
+  blocked.
+
+### Database migrations
+
+None.
+
 ## v0.10.0 (2026-10-15)
 
 A calm reading rhythm, and your library arranged your way.
