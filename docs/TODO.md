@@ -270,6 +270,9 @@ covers on book cards (`/api/covers`), "Your photos" download (see `docs/ARCHITEC
 
 - [x] `0016_user_limits.sql` applied (2026-12-25).
 
+Done on 2026-12-25 (v1.8.0, no migration): restore from a Foldline export, with photos as a second step (see
+`docs/ARCHITECTURE.md`).
+
 Next batches (proposed 2026-12-25, one per session):
 
 1. [x] Trust (done 2026-12-25, v1.5.0).
