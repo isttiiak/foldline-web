@@ -210,9 +210,12 @@ export function LibraryToolbar({
         >
           {filters.map(({ key, all, options }) =>
             options.length > 0 ? (
-              <label key={key} className="flex flex-col gap-1.5 text-sm">
-                <span className="font-medium">{t(key)}</span>
+              <div key={key} className="flex flex-col gap-1.5 text-sm">
+                <label htmlFor={`${panelId}-${key}`} className="font-medium">
+                  {t(key)}
+                </label>
                 <select
+                  id={`${panelId}-${key}`}
                   value={valueOf(key)}
                   onChange={(event) =>
                     go({ [key]: event.target.value || undefined })
@@ -226,7 +229,7 @@ export function LibraryToolbar({
                     </option>
                   ))}
                 </select>
-              </label>
+              </div>
             ) : null,
           )}
         </div>

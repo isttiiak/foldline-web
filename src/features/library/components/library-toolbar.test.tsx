@@ -96,7 +96,8 @@ describe("LibraryToolbar organising filters", () => {
       scroll: false,
     });
     openFilters();
-    expect(screen.getByLabelText("Tag")).toHaveValue(tag.id);
+    // The name is the label alone, without the choices in the menu.
+    expect(screen.getByRole("combobox", { name: "Tag" })).toHaveValue(tag.id);
   });
 
   test("appear only when there is something to filter by", () => {

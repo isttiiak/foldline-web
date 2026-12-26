@@ -197,10 +197,13 @@ test.describe("richer search cards, on-shelf badge, quick add, open book, and pr
 
     // 1. Set preferred format to Ebook in profile.
     await page.goto("/app/profile");
-    const profileForm = page.getByRole("region", { name: "About you" });
-    await profileForm.getByText("Ebook", { exact: true }).click();
-    await profileForm.getByRole("button", { name: "Save changes" }).click();
-    await expect(profileForm.getByText("Saved. Lovely.")).toBeVisible(SAVE);
+    await expect(async () => {
+      await page.getByRole("button", { name: "Edit profile" }).click();
+      await expect(page.getByLabel("Name")).toBeVisible({ timeout: 2_000 });
+    }).toPass(SAVE);
+    await page.getByText("Ebook", { exact: true }).click();
+    await page.getByRole("button", { name: "Save changes" }).click();
+    await expect(page.getByText("Saved. Lovely.")).toBeVisible(SAVE);
 
     // 2. Add one existing book so search shows the calm On your shelf badge.
     await openHandForm(page);

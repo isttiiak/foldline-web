@@ -33,7 +33,7 @@ test.describe("profile edits", () => {
     await expect(async () => {
       await page.getByRole("button", { name: "Edit profile" }).click();
       await expect(card.getByLabel("Name")).toBeVisible({ timeout: 2_000 });
-    }).toPass();
+    }).toPass({ timeout: 45_000 });
 
     // Cancel leaves everything as it was.
     await card.getByLabel("Name").fill("Not this");

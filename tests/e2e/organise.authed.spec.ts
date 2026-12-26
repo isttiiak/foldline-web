@@ -78,8 +78,10 @@ test("tags, manual shelves and smart shelves", async ({ page }) => {
   // The library filters by tag and by shelf.
   await page.goto("/app");
   await expect(async () => {
-    await page.getByRole("button", { name: /^Filters/ }).click();
-    await expect(page.getByLabel("Tag", { exact: true })).toBeVisible({
+    const tag = page.getByLabel("Tag", { exact: true });
+    if (!(await tag.isVisible()))
+      await page.getByRole("button", { name: /^Filters/ }).click();
+    await expect(tag).toBeVisible({
       timeout: 2_000,
     });
   }).toPass(SAVE);
