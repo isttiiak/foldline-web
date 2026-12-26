@@ -72,16 +72,16 @@ export function BookCover({
         className,
       )}
     >
-      {src ? (
+      {/* The designed cover waits underneath, so a slow or dead picture leaves no hole. */}
+      <div className="absolute inset-0">{designed}</div>
+      {src && (
         <ImageOr
           src={src}
           fill
           sizes={sizes}
           className="object-cover"
-          fallback={designed}
+          fallback={null}
         />
-      ) : (
-        designed
       )}
       {/* The spine: a soft crease on the left edge. */}
       <span
