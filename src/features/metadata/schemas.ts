@@ -1,6 +1,8 @@
 import { z } from "zod";
 
 import { toIsbn13 } from "./isbn";
+import { marcLanguage } from "./providers/normalize";
+import { type BookSearch, isSearchable, SEARCH_SORTS } from "./search";
 
 /*
  * Provider responses are read leniently: a field of an unexpected shape becomes
@@ -31,6 +33,19 @@ export const openLibraryEditionSchema = z.object({
 });
 export type OpenLibraryEdition = z.infer<typeof openLibraryEditionSchema>;
 
+/** The edition of a search result that fits the search best. */
+const openLibrarySearchEditionSchema = z.object({
+  key: text,
+  title: text,
+  subtitle: text,
+  language: strings,
+  publisher: strings,
+  publish_date: strings,
+  cover_i: lenient(z.number()),
+  isbn: strings,
+  number_of_pages: count,
+});
+
 export const openLibrarySearchDocSchema = z.object({
   key: text,
   title: text,
@@ -42,6 +57,9 @@ export const openLibrarySearchDocSchema = z.object({
   number_of_pages_median: count,
   language: strings,
   publisher: strings,
+  editions: lenient(
+    z.object({ docs: z.array(openLibrarySearchEditionSchema) }),
+  ),
 });
 export type OpenLibrarySearchDoc = z.infer<typeof openLibrarySearchDocSchema>;
 
@@ -77,9 +95,41 @@ export const googleBooksSearchSchema = z.object({
 
 // Route input ----------------------------------------------------------------------------
 
-export const searchQuerySchema = z.object({
-  q: z.string().trim().min(2).max(200),
-});
+const searchText = (max: number) =>
+  z
+    .string()
+    .trim()
+    .max(max)
+    .nullish()
+    .transform((value) => value ?? "");
+const searchYear = z
+  .string()
+  .regex(/^\d{4}$/)
+  .transform(Number)
+  .nullish()
+  .transform((value) => value ?? null);
+
+/** `?q=&title=&author=&publisher=&subject=&language=&from=&to=&sort=`, each optional. */
+export const bookSearchSchema = z
+  .object({
+    q: searchText(200),
+    title: searchText(200),
+    author: searchText(200),
+    publisher: searchText(200),
+    subject: searchText(100),
+    language: z
+      .string()
+      .refine((code) => marcLanguage(code) !== null)
+      .nullish()
+      .transform((value) => value ?? null),
+    from: searchYear,
+    to: searchYear,
+    sort: z
+      .enum(SEARCH_SORTS)
+      .nullish()
+      .transform((value) => value ?? "relevance"),
+  })
+  .refine(isSearchable) satisfies z.ZodType<BookSearch>;
 
 /** Any ISBN-10/13 spelling, normalised to a valid ISBN-13. */
 export const isbnParamSchema = z

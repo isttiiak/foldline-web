@@ -43,6 +43,15 @@ export function languageCode(code: string | undefined | null): string | null {
   return (MARC_TO_ISO[value] ?? value).slice(0, 35);
 }
 
+const ISO_TO_MARC = Object.fromEntries(
+  Object.entries(MARC_TO_ISO).map(([marc, iso]) => [iso, marc]),
+);
+
+/** An ISO 639-1 code as Open Library writes it ("bn" -> "ben"), or null if unknown. */
+export function marcLanguage(code: string | null): string | null {
+  return code ? (ISO_TO_MARC[code] ?? null) : null;
+}
+
 /** Only https URLs are stored (the database rejects anything else). */
 export function httpsUrl(url: string | undefined | null): string | null {
   if (!url) return null;

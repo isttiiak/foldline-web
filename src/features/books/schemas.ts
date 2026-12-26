@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import { COVER_DESIGNS, type CoverDesign } from "@/features/covers/designs";
 import { toIsbn13 } from "@/features/metadata/isbn";
+import { listedTitle } from "@/features/metadata/merge";
 import type { BookCandidate } from "@/features/metadata/types";
 import type { CopyrightPrefill } from "./ocr/parse-copyright";
 import { Constants } from "@/lib/supabase/database.types";
@@ -67,6 +68,7 @@ export const candidateSchema = z.object({
   description: nullableText,
   publisher: nullableText,
   publishedDate: nullableText,
+  firstPublished: z.number().int().nullable().optional(),
   pageCount: z.number().int().nullable(),
   language: nullableText,
   isbn10: nullableText,
@@ -76,6 +78,12 @@ export const candidateSchema = z.object({
     .max(2000)
     .regex(/^https:\/\//)
     .nullable(),
+  asListed: z
+    .object({
+      title: z.string().max(BOOK_LIMITS.title),
+      authors: z.array(z.string().max(BOOK_LIMITS.author)).max(50),
+    })
+    .optional(),
 }) satisfies z.ZodType<BookCandidate>;
 
 /** A calendar date, YYYY-MM-DD. */
@@ -198,7 +206,7 @@ export function formValuesFrom(
 ) {
   return {
     title: candidate?.title ?? prefill?.title ?? typedTitle,
-    titleRomanized: "",
+    titleRomanized: listedTitle(candidate) ?? "",
     subtitle: candidate?.subtitle ?? "",
     authors: candidate?.authors ?? prefill?.authors ?? [],
     translators: [] as string[],
@@ -237,7 +245,7 @@ export function quickAddInput(
 
   return {
     title: candidate.title.trim().slice(0, BOOK_LIMITS.title),
-    titleRomanized: "",
+    titleRomanized: listedTitle(candidate) ?? "",
     subtitle: (candidate.subtitle ?? "").slice(0, BOOK_LIMITS.title),
     authors: candidate.authors.slice(0, BOOK_LIMITS.authors),
     translators: [],

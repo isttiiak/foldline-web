@@ -1,4 +1,4 @@
-import { lockFields } from "@/features/metadata/merge";
+import { listedTitle, lockFields } from "@/features/metadata/merge";
 import type { BookCandidate } from "@/features/metadata/types";
 
 import type { AddBookValues } from "./schemas";
@@ -10,7 +10,7 @@ function pairs(values: AddBookValues, candidate: BookCandidate | null) {
   return {
     work: {
       title: [values.title, candidate?.title ?? null],
-      title_romanized: [values.titleRomanized, null],
+      title_romanized: [values.titleRomanized, listedTitle(candidate)],
       subtitle: [values.subtitle, candidate?.subtitle ?? null],
       original_title: [values.originalTitle, null],
       original_language: [values.originalLanguage, null],

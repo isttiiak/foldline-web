@@ -1,3 +1,4 @@
+import { type BookSearch, searchParams } from "@/features/metadata/search";
 import type { BookCandidate } from "@/features/metadata/types";
 
 export type MetadataFailure =
@@ -34,9 +35,9 @@ async function getJson<T>(url: string, signal: AbortSignal): Promise<T> {
   throw new MetadataError(reason);
 }
 
-export function searchBooks(query: string, signal: AbortSignal) {
+export function searchBooks(search: BookSearch, signal: AbortSignal) {
   return getJson<BookCandidate[]>(
-    `/api/metadata/search?${new URLSearchParams({ q: query })}`,
+    `/api/metadata/search?${searchParams(search)}`,
     signal,
   );
 }

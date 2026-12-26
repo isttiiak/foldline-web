@@ -60,9 +60,14 @@ describe("Open Library", () => {
     expect(openLibraryIsbnUrl("9780140268867")).toBe(
       "https://openlibrary.org/isbn/9780140268867.json",
     );
-    const search = new URL(openLibrarySearchUrl("the odyssey"));
-    expect(search.searchParams.get("q")).toBe("the odyssey");
-    expect(search.searchParams.get("fields")).toContain("author_name");
+    const search = new URL(
+      openLibrarySearchUrl({ q: "the odyssey", sort: "new", language: "en" }),
+    ).searchParams;
+    expect(search.get("q")).toBe("the odyssey");
+    expect(search.get("fields")).toContain("author_name");
+    expect(search.get("fields")).toContain("editions.isbn");
+    expect(search.get("sort")).toBe("new");
+    expect(search.get("lang")).toBe("en");
   });
 
   test("maps an edition, with authors from the work", () => {
@@ -111,14 +116,84 @@ describe("Open Library", () => {
   });
 });
 
+describe("Open Library editions in a search", () => {
+  const work = {
+    key: "/works/OL82563W",
+    title: "Harry Potter and the Philosopher's Stone",
+    author_name: ["J. K. Rowling"],
+    first_publish_year: 1997,
+    cover_i: 1,
+    language: ["ger", "ben", "eng"],
+    publisher: ["Carlsen", "Bloomsbury"],
+    isbn: ["9780140268867"],
+    number_of_pages_median: 320,
+  };
+
+  test("describes the edition that fits, and nothing of the others", () => {
+    const [book] = mapOpenLibraryDocs(
+      [
+        {
+          ...work,
+          editions: {
+            docs: [
+              {
+                key: "/books/OL31191351M",
+                title: "Hyāri Paṭāra =",
+                language: ["eng", "ben"],
+                publisher: ["Aṅkura Prakāśanī"],
+                publish_date: ["2004"],
+              },
+            ],
+          },
+        },
+      ],
+      "bn",
+    );
+    expect(book).toMatchObject({
+      title: "Hyāri Paṭāra",
+      publisher: "Aṅkura Prakāśanī",
+      publishedDate: "2004",
+      firstPublished: 1997,
+      language: "bn",
+      isbn13: null,
+      pageCount: null,
+      coverUrl: "https://covers.openlibrary.org/b/id/1-L.jpg",
+      providerIds: {
+        openlibrary: { work: "OL82563W", edition: "OL31191351M" },
+      },
+    });
+  });
+
+  test("without an edition, a list of many says nothing about one", () => {
+    expect(mapOpenLibraryDocs([work])[0]).toMatchObject({
+      publisher: null,
+      language: null,
+      publishedDate: "1997",
+    });
+  });
+});
+
 describe("Google Books", () => {
   test("builds URLs, with the key only when set", () => {
     const withKey = new URL(googleBooksIsbnUrl("9780140268867", "k"));
     expect(withKey.searchParams.get("q")).toBe("isbn:9780140268867");
     expect(withKey.searchParams.get("key")).toBe("k");
     expect(
-      new URL(googleBooksSearchUrl("odyssey", null)).searchParams.has("key"),
-    ).toBe(false);
+      Object.fromEntries(
+        new URL(
+          googleBooksSearchUrl(
+            { q: "odyssey", language: "bn", newest: true },
+            null,
+          ),
+        ).searchParams,
+      ),
+    ).toEqual({
+      q: "odyssey",
+      maxResults: "20",
+      printType: "books",
+      langRestrict: "bn",
+      orderBy: "newest",
+    });
   });
 
   test("maps volumes and drops malformed ones", () => {

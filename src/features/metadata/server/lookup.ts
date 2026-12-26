@@ -7,10 +7,9 @@ import {
   rateLimitGlobal,
 } from "@/features/rate-limit/server/rate-limit";
 import type { RateLimitPolicy } from "@/features/rate-limit/policies";
-import { hasBanglaScript, romanizeBangla } from "@/features/search/romanize";
 import { metadataEnv } from "@/lib/env";
 
-import { mergeCandidates, mergeSearchResults } from "../merge";
+import { inBanglaScript, mergeCandidates, withoutRepeats } from "../merge";
 import {
   googleBooksIsbnUrl,
   googleBooksSearchUrl,
@@ -29,7 +28,14 @@ import {
   openLibrarySearchDocSchema,
   openLibrarySearchSchema,
 } from "../schemas";
-import type { BookCandidate, LookupResult } from "../types";
+import {
+  type BookSearch,
+  googleBooksQuery,
+  openLibraryQuery,
+  type OpenLibraryQuery,
+  searchParams,
+} from "../search";
+import type { BookCandidate, LookupResult, ProviderName } from "../types";
 import {
   CACHE_TTL_SECONDS,
   type CacheStore,
@@ -46,12 +52,16 @@ export type LookupDeps = {
     url: string,
     schema: S,
     headers?: Record<string, string>,
+    timeoutMs?: number,
   ) => Promise<FetchResult<z.infer<S>>>;
   /** True when the provider's shared budget allows one more request. */
   withinBudget: (policy: RateLimitPolicy) => Promise<boolean>;
   openLibraryContact: string | null;
   googleBooksKey: string | null;
 };
+
+/** Open Library's search often needs 6 to 9 seconds for words it has not seen lately. */
+const OPEN_LIBRARY_SEARCH_MS = 12_000;
 
 let warnedNoContact = false;
 
@@ -122,7 +132,7 @@ async function openLibraryIsbn(
 
 async function openLibrarySearch(
   deps: LookupDeps,
-  query: string,
+  query: OpenLibraryQuery,
 ): Promise<ProviderOutcome<BookCandidate[]>> {
   const contact = deps.openLibraryContact;
   if (!contact) return { status: "unavailable" };
@@ -133,9 +143,13 @@ async function openLibrarySearch(
     openLibrarySearchUrl(query),
     openLibrarySearchSchema,
     { "user-agent": userAgent(contact) },
+    OPEN_LIBRARY_SEARCH_MS,
   );
   return toOutcome(result, () => {
-    const books = mapOpenLibraryDocs(result.ok ? result.data.docs : []);
+    const books = mapOpenLibraryDocs(
+      result.ok ? result.data.docs : [],
+      query.language,
+    );
     return books.length ? books : null;
   });
 }
@@ -184,7 +198,10 @@ export async function lookupIsbn(
     book = fromGoogle;
   }
   if (book)
-    return { ok: true, value: { ...book, isbn13: book.isbn13 ?? isbn13 } };
+    return {
+      ok: true,
+      value: inBanglaScript({ ...book, isbn13: book.isbn13 ?? isbn13 }),
+    };
 
   const anyUnavailable =
     (openLibrary.status === "unavailable" &&
@@ -194,53 +211,47 @@ export async function lookupIsbn(
 }
 
 /**
- * Books matching a free-text query: Open Library and Google Books in parallel,
- * merged and deduplicated. Bangla queries also query Open Library with a
- * romanised variant (Open Library stores many Bengali titles in Latin script).
+ * Books matching a search. Open Library is asked in one request, with every spelling of
+ * a Bangla text, and each book is described by the edition that fits. Google Books
+ * follows as it answers: its results may not be mixed with others or rearranged.
  */
 export async function searchBooks(
-  query: string,
+  search: BookSearch,
   deps: LookupDeps = defaultDeps(),
 ): Promise<LookupResult<BookCandidate[]>> {
-  const key = cacheKey("search", query);
-  const romanized = hasBanglaScript(query) ? romanizeBangla(query).trim() : "";
-  const hasVariant = Boolean(romanized && romanized !== query.trim());
+  const key = cacheKey("search", searchParams(search).toString());
+  const cached = (
+    provider: ProviderName,
+    load: () => Promise<ProviderOutcome<BookCandidate[]>>,
+  ) => withCache(deps.store, provider, key, CACHE_TTL_SECONDS.search, load);
 
-  const [openLibrary, openLibraryRomanized, google] = await Promise.all([
-    withCache(deps.store, "openlibrary", key, CACHE_TTL_SECONDS.search, () =>
-      openLibrarySearch(deps, query),
-    ),
-    hasVariant
-      ? withCache(
-          deps.store,
-          "openlibrary",
-          cacheKey("search", romanized),
-          CACHE_TTL_SECONDS.search,
-          () => openLibrarySearch(deps, romanized),
+  const openLibraryAsked = openLibraryQuery(search);
+  const googleAsked = googleBooksQuery(search);
+  const [openLibrary, google] = await Promise.all([
+    openLibraryAsked
+      ? cached("openlibrary", () => openLibrarySearch(deps, openLibraryAsked))
+      : null,
+    googleAsked
+      ? cached("googlebooks", () =>
+          googleBooks(
+            deps,
+            googleBooksSearchUrl(googleAsked, deps.googleBooksKey),
+          ),
         )
-      : Promise.resolve<ProviderOutcome<BookCandidate[]>>({
-          status: "not_found",
-        }),
-    withCache(deps.store, "googlebooks", key, CACHE_TTL_SECONDS.search, () =>
-      googleBooks(deps, googleBooksSearchUrl(query, deps.googleBooksKey)),
-    ),
+      : null,
   ]);
 
-  const lists: BookCandidate[][] = [];
-  if (openLibrary.status === "found") lists.push(openLibrary.value);
-  if (openLibraryRomanized.status === "found") {
-    lists.push(openLibraryRomanized.value);
-  }
-  if (google.status === "found") lists.push(google.value);
+  const books = [
+    ...(openLibrary?.status === "found"
+      ? withoutRepeats(openLibrary.value.map(inBanglaScript))
+      : []),
+    ...(google?.status === "found" ? google.value : []),
+  ];
+  if (books.length > 0) return { ok: true, value: books };
 
-  const merged = mergeSearchResults(lists);
-  if (merged.length > 0) return { ok: true, value: merged };
-
-  // Without a contact email Open Library is off, not busy.
-  const openLibraryDown =
-    openLibrary.status === "unavailable" || deps.openLibraryContact === null;
-  if (openLibraryDown && google.status === "unavailable") {
-    return { ok: false, reason: "busy" };
-  }
-  return { ok: true, value: [] };
+  const asked = [openLibrary, google].filter((outcome) => outcome !== null);
+  const down =
+    asked.length > 0 &&
+    asked.every((outcome) => outcome.status === "unavailable");
+  return down ? { ok: false, reason: "busy" } : { ok: true, value: [] };
 }

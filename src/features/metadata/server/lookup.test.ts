@@ -9,6 +9,8 @@ import {
   OL_SEARCH,
 } from "../__fixtures__/providers";
 
+import { type BookSearch, EMPTY_SEARCH } from "../search";
+
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: vi.fn() }));
 vi.mock("@/features/rate-limit/server/rate-limit", async () => ({
@@ -21,6 +23,7 @@ const { lookupIsbn, searchBooks } = await import("./lookup");
 type LookupDeps = import("./lookup").LookupDeps;
 
 const ISBN = "9780140268867";
+const find = (q: string): BookSearch => ({ ...EMPTY_SEARCH, q });
 
 function memoryStore() {
   const rows = new Map<string, Json>();
@@ -143,6 +146,11 @@ describe("withCache", () => {
   test("cache keys are normalised and user-free", () => {
     expect(cacheKey("search", "  The   Odyssey ")).toBe("search:the odyssey");
     expect(cacheKey("isbn", ISBN)).toBe(`isbn:${ISBN}`);
+    const long = "a".repeat(600);
+    expect(cacheKey("search", `${long}1`)).toHaveLength(500);
+    expect(cacheKey("search", `${long}1`)).not.toBe(
+      cacheKey("search", `${long}2`),
+    );
   });
 });
 
@@ -254,7 +262,7 @@ describe("searchBooks", () => {
         GB_ROUTE,
       ],
     });
-    const result = await searchBooks("pather panchali", d);
+    const result = await searchBooks(find("pather panchali"), d);
     expect(result.ok).toBe(true);
     if (!result.ok) return;
     expect(result.value.map((book) => book.provider)).toEqual([
@@ -273,13 +281,12 @@ describe("searchBooks", () => {
     ).toBe(true);
   });
 
-  test("deduplicates overlapping books from Open Library and Google Books", async () => {
+  test("Google Books stays apart: whole, last and in its own order", async () => {
     const d = deps({
       routes: [
         {
           match: "openlibrary.org/search.json",
           body: {
-            numFound: 1,
             docs: [
               {
                 key: "/works/OL61982W",
@@ -293,34 +300,98 @@ describe("searchBooks", () => {
         GB_ROUTE,
       ],
     });
-    const result = await searchBooks("odyssey", d);
-    expect(result.ok).toBe(true);
-    if (!result.ok) return;
-    expect(result.value).toHaveLength(1);
-    expect(result.value[0]).toMatchObject({
-      provider: "openlibrary",
-      title: "The Odyssey",
-      description: "The epic of Odysseus' return home.\nA classic.",
-      providerIds: {
-        openlibrary: { work: "OL61982W" },
-        googlebooks: { volume: "4nvTswEACAAJ" },
-      },
+    const result = await searchBooks(find("odyssey"), d);
+    expect(result).toMatchObject({
+      ok: true,
+      value: [
+        {
+          provider: "openlibrary",
+          title: "The Odyssey",
+          description: null,
+          providerIds: { openlibrary: { work: "OL61982W" } },
+        },
+        {
+          provider: "googlebooks",
+          title: "The Odyssey",
+          providerIds: { googlebooks: { volume: "4nvTswEACAAJ" } },
+        },
+      ],
     });
   });
 
-  test("queries Open Library with a romanised variant for Bangla queries", async () => {
+  test("asks Open Library once, with every spelling of a Bangla title", async () => {
     const d = deps({
       routes: [
-        { match: "q=pother", body: OL_SEARCH },
-        { match: "openlibrary.org/search.json", body: { docs: [] } },
+        { match: "openlibrary.org/search.json", body: OL_SEARCH },
         { match: "googleapis.com", body: { totalItems: 0 } },
       ],
     });
-    const result = await searchBooks("পথের পাঁচালী", d);
-    expect(result.ok).toBe(true);
-    if (!result.ok) return;
-    expect(result.value).toHaveLength(1);
-    expect(result.value[0]?.provider).toBe("openlibrary");
+    await searchBooks(find("পথের পাঁচালী"), d);
+    const asked = vi
+      .mocked(d.fetchJson)
+      .mock.calls.map(([url]) => new URL(url))
+      .filter((url) => url.host === "openlibrary.org");
+    expect(asked).toHaveLength(1);
+    expect(asked[0]!.searchParams.get("q")).toBe(
+      "(পথের পাঁচালী) OR (pother panchali) OR (pathera pancali)",
+    );
+    expect(asked[0]!.searchParams.get("lang")).toBe("bn");
+  });
+
+  test("shows a Bengali library record in Bangla script and keeps its spelling", async () => {
+    const d = deps({
+      routes: [
+        {
+          match: "openlibrary.org/search.json",
+          body: {
+            docs: [
+              {
+                key: "/works/OL1W",
+                title: "Himu",
+                author_name: ["Humāẏūna Āhameda"],
+                editions: {
+                  docs: [
+                    {
+                      key: "/books/OL16889991M",
+                      title: "Ke kathā kaẏa",
+                      language: ["ben"],
+                      publisher: ["Anyaprakāśa"],
+                    },
+                  ],
+                },
+              },
+            ],
+          },
+        },
+      ],
+    });
+    const result = await searchBooks(find("কে কথা কয়"), d);
+    expect(result).toMatchObject({
+      ok: true,
+      value: [
+        {
+          title: "কে কথা কয়",
+          authors: ["হুমায়ূন আহমেদ"],
+          publisher: "অন্যপ্রকাশ",
+          asListed: { title: "Ke kathā kaẏa", authors: ["Humāẏūna Āhameda"] },
+        },
+      ],
+    });
+  });
+
+  test("a year filter is not something Google Books can answer", async () => {
+    const d = deps({
+      routes: [
+        { match: "openlibrary.org/search.json", body: OL_SEARCH },
+        GB_ROUTE,
+      ],
+    });
+    await searchBooks({ ...find("odyssey"), from: 1950 }, d);
+    expect(
+      vi
+        .mocked(d.fetchJson)
+        .mock.calls.some(([url]) => url.includes("googleapis.com")),
+    ).toBe(false);
   });
 
   test("falls back to Google Books when Open Library finds nothing", async () => {
@@ -330,7 +401,7 @@ describe("searchBooks", () => {
         GB_ROUTE,
       ],
     });
-    const result = await searchBooks("odyssey", d);
+    const result = await searchBooks(find("odyssey"), d);
     expect(result).toMatchObject({
       ok: true,
       value: [{ provider: "googlebooks" }],
@@ -344,11 +415,11 @@ describe("searchBooks", () => {
         { match: "googleapis.com", body: { totalItems: 0 } },
       ],
     });
-    await expect(searchBooks("zzzz", empty)).resolves.toEqual({
+    await expect(searchBooks(find("zzzz"), empty)).resolves.toEqual({
       ok: true,
       value: [],
     });
-    await expect(searchBooks("zzzz", deps())).resolves.toEqual({
+    await expect(searchBooks(find("zzzz"), deps())).resolves.toEqual({
       ok: false,
       reason: "busy",
     });

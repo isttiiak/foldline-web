@@ -177,6 +177,30 @@ test("the find box explains ISBN typos and links without an ISBN", async ({
   ).toBeVisible();
 });
 
+test("filters search without anything in the find box", async ({ page }) => {
+  await page.route("**/api/metadata/search*", (route) =>
+    route.fulfill({ json: { ok: true, result: [] } }),
+  );
+  await page.goto("/app/add");
+  await expect(async () => {
+    await page.getByRole("button", { name: "Filters" }).click();
+    await expect(page.getByLabel("Author")).toBeVisible({ timeout: 2_000 });
+  }).toPass(SAVE);
+  const asked = page.waitForRequest(
+    (request) =>
+      request.url().includes("/api/metadata/search") &&
+      request.url().includes("language=bn"),
+  );
+  await page.getByLabel("Author").fill("হুমায়ূন আহমেদ");
+  await page.getByLabel("Language").selectOption("bn");
+  const params = new URL((await asked).url()).searchParams;
+  expect(params.get("author")).toBe("হুমায়ূন আহমেদ");
+  expect(params.has("q")).toBe(false);
+  await expect(page.getByText("No matches with these filters.")).toBeVisible();
+  await page.getByRole("button", { name: "Clear filters" }).click();
+  await expect(page.getByLabel("Author")).toHaveValue("");
+});
+
 test("adding books needs a signed-in user", async ({ browser }) => {
   const context = await browser.newContext({
     storageState: { cookies: [], origins: [] },
