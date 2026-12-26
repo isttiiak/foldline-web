@@ -276,6 +276,14 @@ Done on 2026-12-25 (v1.8.0, no migration): restore from a Foldline export, with 
 Done on 2026-12-26 (v1.9.0 and v1.10.0, no migration): functions moved next to the database, pages kept for 30
 seconds, one profile card, simpler menu, library filters, book page and settings.
 
+Done on 2026-12-27 (v1.11.0, no migration): better search, part 1 of Phase 10 in `docs/ROADMAP.md`
+(`metadata/search.ts`, `search/library-spelling.ts`, `books/components/search-filters.tsx`). Next: the
+Discover tab. What the sources can do (checked live that day): Open Library has about 45,800 books with a
+Bengali edition but covers for only 3% of them, and little that is new or upcoming in Bengali; Wikidata
+knows the big awards with Open Library ids for many winners, while many Bengali awards go to authors.
+
+- [ ] Owner: check that `GOOGLE_BOOKS_API_KEY` is set on Vercel. Without a key Google refused every request.
+
 Next batches (proposed 2026-12-25, one per session):
 
 1. [x] Trust (done 2026-12-25, v1.5.0).

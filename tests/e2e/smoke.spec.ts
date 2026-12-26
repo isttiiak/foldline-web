@@ -106,7 +106,9 @@ test("covers may load from the catalogues and where they redirect, nowhere else"
       .split("; ")
       .find((part) => part.startsWith(`${name} `))!
       .split(" ")
-      .filter((source) => source.startsWith("https://"));
+      .filter((source) => source.startsWith("https://"))
+      // Our own storage: https only when the project is a hosted one.
+      .filter((source) => source !== process.env.NEXT_PUBLIC_SUPABASE_URL);
   const covers = [
     "https://covers.openlibrary.org",
     // Open Library sends the browser on to these.

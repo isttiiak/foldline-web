@@ -1,4 +1,5 @@
 import { bookKey } from "@/features/merge/duplicates";
+import { fromLibrarySpelling } from "@/features/search/library-spelling";
 import type { Json } from "@/lib/supabase/database.types";
 
 import type { BookCandidate, ProviderIds } from "./types";
@@ -34,43 +35,58 @@ export function mergeCandidates(
 }
 
 /**
- * Merge and deduplicate search candidates from multiple providers. Matches by
- * shared ISBN-13 or normalised title+first-author key, merging fields into the
- * first hit so descriptions, covers and provider IDs combine cleanly.
+ * One catalogue's results with each book once, by ISBN or by title and first author.
+ * The first record stays, unless only a later one has a cover. Records are never
+ * blended: they may be different editions.
  */
-export function mergeSearchResults(
-  lists: readonly BookCandidate[][],
-  limit = 25,
-): BookCandidate[] {
-  const merged: BookCandidate[] = [];
-  const byIsbn = new Map<string, number>();
-  const byTitle = new Map<string, number>();
-
-  for (const list of lists) {
-    for (const candidate of list) {
-      const isbn = candidate.isbn13 ?? null;
-      const key = bookKey(candidate.title, candidate.authors[0]);
-      const existingIndex =
-        (isbn ? byIsbn.get(isbn) : undefined) ??
-        (key ? byTitle.get(key) : undefined);
-
-      if (existingIndex !== undefined) {
-        const combined = mergeCandidates(merged[existingIndex]!, candidate);
-        merged[existingIndex] = combined;
-        if (combined.isbn13) byIsbn.set(combined.isbn13, existingIndex);
-        if (key) byTitle.set(key, existingIndex);
-        continue;
-      }
-
-      if (merged.length >= limit) continue;
-      const index = merged.length;
-      merged.push(candidate);
-      if (isbn) byIsbn.set(isbn, index);
-      if (key) byTitle.set(key, index);
-    }
+export function withoutRepeats(books: readonly BookCandidate[]) {
+  const kept: BookCandidate[] = [];
+  const places = new Map<string, number>();
+  for (const book of books) {
+    const keys = [book.isbn13, bookKey(book.title, book.authors[0])].filter(
+      (key): key is string => Boolean(key),
+    );
+    const place =
+      keys.map((key) => places.get(key)).find((at) => at !== undefined) ??
+      kept.length;
+    const current = kept[place];
+    if (!current || (!current.coverUrl && book.coverUrl)) kept[place] = book;
+    for (const key of keys) places.set(key, place);
   }
+  return kept;
+}
 
-  return merged;
+/**
+ * A Bengali record that libraries spelled in Latin letters, shown in Bangla script.
+ * Whatever cannot be read for certain stays as it is.
+ */
+export function inBanglaScript(book: BookCandidate): BookCandidate {
+  if (book.language !== "bn") return book;
+  const read = (text: string) => fromLibrarySpelling(text) ?? text;
+  const title = read(book.title);
+  const authors = book.authors.map((name) => {
+    const bangla = fromLibrarySpelling(name);
+    // Libraries put some surnames first: "আলী, শওকত" is শওকত আলী.
+    return bangla?.replace(/^([^,]+), ([^,]+)$/, "$2 $1") ?? name;
+  });
+  const changed =
+    title !== book.title || authors.some((name, i) => name !== book.authors[i]);
+  return {
+    ...book,
+    title,
+    authors,
+    subtitle: book.subtitle && read(book.subtitle),
+    publisher: book.publisher && read(book.publisher),
+    ...(changed && {
+      asListed: { title: book.title, authors: book.authors },
+    }),
+  };
+}
+
+/** The Latin spelling of a title shown in Bangla script instead. */
+export function listedTitle(book: BookCandidate | null): string | null {
+  const listed = book?.asListed?.title;
+  return listed && listed !== book.title ? listed : null;
 }
 
 function isObject(value: unknown): value is Record<string, unknown> {
@@ -140,10 +156,13 @@ export const EDITION_FILL_ONLY = ["isbn_10", "isbn_13"] as const;
 export function workFieldsFrom(candidate: BookCandidate) {
   return {
     title: candidate.title,
+    title_romanized: listedTitle(candidate),
     subtitle: candidate.subtitle,
     description: candidate.description,
   };
 }
+
+export const WORK_FILL_ONLY = ["title_romanized"] as const;
 
 /** Lock the fields a person just edited by hand, so enrichment leaves them alone. */
 export function lockFields(

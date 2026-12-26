@@ -103,6 +103,20 @@ hosted "free tier" AI APIs (e.g. Groq): they rate-limit, and some train on what 
 - [ ] AI features (opt-in, explain what data they use), on-device only (browser built-in AI or a small
       in-browser model): e.g. smart summaries. Recommendations from your own library can start without AI
 
+## Phase 10: Find and discover books (owner, 2026-12-27)
+
+One part per session, in this order. No "trending" or "popular" lists (charter); suggestions never show
+what other readers typed; only open data sources.
+
+- [x] Better search: Bengali library spelling both ways, filters, order, the edition that fits
+- [ ] Discover tab next to "Add a book" (`/app/add`): new, coming soon, Bengali and region rows; a details
+      page about a book and its author, from which it is added with a reading state
+- [ ] Awards: filter by award, year, country, winning book or winning author, from a list shipped with the
+      app (made from Wikidata, CC0)
+- [ ] Smarter by-hand form: suggestions for publisher, author, translator, series and "where I got it" from
+      the reader's own books and a starter list per region, editable in Settings; dates, rating and notes
+      while adding
+
 ## Phase 6: Automation
 
 - [x] Rules engine (`automation_rules` + TypeScript evaluator, run when a change happens or on request)

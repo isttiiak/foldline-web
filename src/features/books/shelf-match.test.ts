@@ -22,6 +22,21 @@ describe("isCandidateOnShelf", () => {
     ).toBe(true);
   });
 
+  test("matches a book added under the catalogue's own spelling", () => {
+    expect(
+      isCandidateOnShelf(
+        {
+          title: "কে কথা কয়",
+          authors: ["হুমায়ূন আহমেদ"],
+          isbn13: null,
+          isbn10: null,
+          asListed: { title: "Dune", authors: ["Frank Herbert"] },
+        },
+        shelf,
+      ),
+    ).toBe(true);
+  });
+
   test("normalises ISBN-10 to ISBN-13 for matching", () => {
     expect(
       isCandidateOnShelf(

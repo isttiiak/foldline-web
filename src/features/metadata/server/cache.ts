@@ -1,11 +1,14 @@
 import "server-only";
 
+import { createHash } from "node:crypto";
+
 import type { Json } from "@/lib/supabase/database.types";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 import type { ProviderName } from "../types";
 
 const DAY_SECONDS = 86400;
+const MAX_KEY = 500;
 
 export const CACHE_TTL_SECONDS = {
   /** A book found by ISBN changes rarely. */
@@ -35,11 +38,15 @@ export type CacheStore = {
 
 /**
  * Cache keys are normalised and never tied to a user: `isbn:9780140449136`,
- * `search:the odyssey`.
+ * `search:q=the+odyssey&language=en`.
  */
 export function cacheKey(kind: "isbn" | "search", value: string): string {
   const normalised = value.trim().toLowerCase().replace(/\s+/g, " ");
-  return `${kind}:${normalised}`.slice(0, 500);
+  const key = `${kind}:${normalised}`;
+  // A long search is cut, so a digest keeps two that start alike apart.
+  return key.length <= MAX_KEY
+    ? key
+    : `${key.slice(0, MAX_KEY - 65)}:${createHash("sha256").update(key).digest("hex")}`;
 }
 
 /**

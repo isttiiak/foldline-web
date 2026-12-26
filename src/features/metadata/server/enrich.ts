@@ -7,6 +7,7 @@ import {
   editionFieldsFrom,
   enrichmentPatch,
   mergeProviderIds,
+  WORK_FILL_ONLY,
   workFieldsFrom,
 } from "../merge";
 import type { LookupFailure } from "../types";
@@ -50,6 +51,7 @@ export async function enrichEdition(editionId: string): Promise<EnrichResult> {
     current: work,
     incoming: workFieldsFrom(book),
     locks: work.field_locks,
+    fillOnly: WORK_FILL_ONLY,
   });
 
   const { error: editionError } = await supabase

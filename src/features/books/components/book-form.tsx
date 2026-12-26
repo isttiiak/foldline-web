@@ -319,6 +319,7 @@ export function BookForm({
             <input
               id={`${id}-romanized`}
               name="titleRomanized"
+              defaultValue={initial.titleRomanized}
               lang="en"
               maxLength={BOOK_LIMITS.title}
               aria-describedby={`${id}-romanized-hint`}

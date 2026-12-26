@@ -21,13 +21,14 @@ export async function providerFetch<S extends z.ZodType>(
   url: string,
   schema: S,
   headers: Record<string, string> = {},
+  timeoutMs = 6000,
 ): Promise<FetchResult<z.infer<S>>> {
   try {
     const response = await fetch(url, {
       headers: { accept: "application/json", ...headers },
       cache: "no-store",
       redirect: "follow",
-      signal: AbortSignal.timeout(6000),
+      signal: AbortSignal.timeout(timeoutMs),
     });
     if (response.status === 404) return { ok: false, reason: "not_found" };
     if (!response.ok) {

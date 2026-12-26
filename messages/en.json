@@ -257,6 +257,11 @@
       "found": "{count, plural, one {# book found} other {# books found}}",
       "resultsLabel": "Matching books",
       "noResults": "No matches. Try fewer words, the author's name, or add it by hand below.",
+      "noFilteredResults": "No matches with these filters. Clear one or two and look again, or add the book by hand below.",
+      "poweredByGoogle": "Powered by Google: results from Google Books",
+      "googleResultsLabel": "Matching books on Google Books",
+      "onGoogle": "View on Google Books",
+      "onGoogleLabel": "View {title} on Google Books",
       "invalidIsbn": "That ISBN does not look right. Check the digits, or add the book by hand.",
       "unsupportedUrl": "We could not find an ISBN in that link. Paste the ISBN instead, or add it by hand.",
       "byHandHint": "Can't find it? Many books, especially local editions, are not in the online catalogues.",
@@ -273,6 +278,34 @@
         "rate_limited": "That was a lot of searching at once. Please wait a little while, then try again.",
         "invalid_input": "Please type at least two letters.",
         "network": "We could not reach Foldline just now. Check your connection and try again."
+      }
+    },
+    "filters": {
+      "open": "Filters",
+      "openWith": "Filters, {count} in use",
+      "clear": "Clear filters",
+      "sort": "Order",
+      "sorts": {
+        "relevance": "Best match",
+        "new": "Newest first",
+        "old": "Oldest first",
+        "title": "Title"
+      },
+      "title": "Title",
+      "author": "Author",
+      "publisher": "Publisher",
+      "subject": "Subject",
+      "language": "Language",
+      "anyLanguage": "Any language",
+      "from": "From year",
+      "to": "To year",
+      "examples": {
+        "title": "Pather Panchali",
+        "author": "হুমায়ূন আহমেদ",
+        "publisher": "Ananda",
+        "subject": "Poetry",
+        "from": "1950",
+        "to": "2026"
       }
     },
     "scan": {

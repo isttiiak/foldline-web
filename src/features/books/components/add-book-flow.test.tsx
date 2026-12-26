@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 
 import type { BookCandidate } from "@/features/metadata/types";
@@ -197,6 +197,80 @@ describe("AddBookFlow", () => {
 
     expect(await screen.findByLabelText("Title")).toHaveValue("Piranesi");
     expect(screen.getByRole("radio", { name: "Hardcover" })).toBeChecked();
+  });
+
+  test("filters search on their own and clear again", async () => {
+    searchMock.mockResolvedValue([earthsea]);
+    renderFlow();
+
+    fireEvent.click(screen.getByRole("button", { name: "Filters" }));
+    fireEvent.change(screen.getByLabelText("Author"), {
+      target: { value: "Le Guin" },
+    });
+    fireEvent.change(screen.getByLabelText("From year"), {
+      target: { value: "১৯৬০" },
+    });
+    fireEvent.change(screen.getByLabelText("To year"), {
+      target: { value: "19" },
+    });
+    fireEvent.change(screen.getByLabelText("Order"), {
+      target: { value: "old" },
+    });
+
+    expect(await screen.findByText("Parnassus Press")).toBeInTheDocument();
+    expect(searchMock).toHaveBeenCalledTimes(1);
+    expect(searchMock.mock.calls[0]![0]).toMatchObject({
+      q: "",
+      author: "Le Guin",
+      from: 1960,
+      to: null,
+      sort: "old",
+    });
+    expect(
+      screen.getByRole("button", { name: "Filters, 3 in use" }),
+    ).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Clear filters" }));
+    await waitFor(() =>
+      expect(screen.queryByText("Parnassus Press")).not.toBeInTheDocument(),
+    );
+  });
+
+  test("Google Books results are a credited group with links", async () => {
+    searchMock.mockResolvedValue([earthsea, piranesi]);
+    renderFlow();
+    fireEvent.change(screen.getByLabelText("Find your book"), {
+      target: { value: "earthsea" },
+    });
+
+    const google = await screen.findByRole("region", {
+      name: "Powered by Google: results from Google Books",
+    });
+    expect(within(google).getByText("Bloomsbury")).toBeInTheDocument();
+    expect(within(google).queryByText("Parnassus Press")).toBeNull();
+    expect(
+      within(google).getByRole("link", {
+        name: "View Piranesi on Google Books",
+      }),
+    ).toHaveAttribute("href", "https://books.google.com/books?id=piranesi-1");
+  });
+
+  test("a title shown in Bangla brings the catalogue's spelling to the form", async () => {
+    searchMock.mockResolvedValue([
+      {
+        ...earthsea,
+        title: "কে কথা কয়",
+        asListed: { title: "Ke kathā kaẏa", authors: ["Humāẏūna Āhameda"] },
+      },
+    ]);
+    renderFlow();
+    fireEvent.change(screen.getByLabelText("Find your book"), {
+      target: { value: "কে কথা কয়" },
+    });
+    fireEvent.click(await screen.findByRole("button", { name: /^কে কথা/ }));
+
+    expect(await screen.findByLabelText("Title")).toHaveValue("কে কথা কয়");
+    expect(screen.getByDisplayValue("Ke kathā kaẏa")).toBeInTheDocument();
   });
 
   test("shows an error alert when Quick add hits a duplicate or server failure", async () => {

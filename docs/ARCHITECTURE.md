@@ -225,11 +225,23 @@ edition respecting `field_locks`. Enrichment never blocks saving a book; it can 
 
 Code lives in `src/features/metadata/`: pure mappers per provider (`providers/`), ISBN helpers,
 `merge.ts` (candidate merge and lock-aware patches) and `server/` (fetch, cache, lookup,
-enrich). Routes: `GET /api/metadata/search?q=` and `GET /api/metadata/isbn/<isbn>`, signed-in
+enrich). Routes: `GET /api/metadata/search?q=&author=...` and `GET /api/metadata/isbn/<isbn>`, signed-in
 only, per-user limit `metadata-lookup`.
 
 - ISBN lookup asks both providers (each answer cached); Open Library leads and Google Books
-  fills gaps (often the description). Search uses Open Library, then Google Books.
+  fills gaps (often the description).
+- Search (`metadata/search.ts`, pure): `BookSearch` is the words plus filters (title, author, publisher,
+  subject, language, first published from/to) and an order (never popularity). `openLibraryQuery` and
+  `googleBooksQuery` turn it into each provider's query language; typed query syntax is dropped. The URL
+  parameters are also the cache key. Open Library is asked once, for the work plus the one edition that
+  fits (`editions` field, `lang`), and a result only describes that edition. Its search may take 12 s.
+  Google Books is skipped for years and for orders it lacks. Its results come last, unmerged, in its own
+  order, with credit and links (its branding rules).
+- Library spelling (`src/features/search/library-spelling.ts`): most Bengali records in Open Library are
+  romanised by the ALA-LC table. `spellingsOf` gives the three spellings to search for (typed, everyday,
+  library). `inBanglaScript` turns such records back into Bangla on the way out of the cache, only when
+  every word can be read for certain (`fromLibrarySpelling` returns null otherwise), and keeps the
+  catalogue's spelling in `asListed` for the romanised title and the "On your shelf" check.
 - Outgoing budgets are global counters in `rate_limits` (`openlibrary` 3/s, `googlebooks`
   10/s). Over budget or down means "try the other provider", never a long wait.
 - Open Library is called only with `OPEN_LIBRARY_CONTACT_EMAIL` set (sent in the User-Agent

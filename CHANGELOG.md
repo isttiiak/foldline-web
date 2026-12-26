@@ -394,6 +394,29 @@ None.
 
 None.
 
+## v1.11.0 (2026-12-27)
+
+Finding a book, above all a Bengali one, works much better.
+
+### Added
+
+- Bengali titles and authors typed in Bangla script are also looked up the way libraries spell them
+  (হুমায়ূন আহমেদ is "Humāẏūna Āhameda" in most catalogues), so many more Bengali books are found.
+- Bengali books that a catalogue lists in Latin letters are shown in Bangla script when every word can be
+  read for certain. The catalogue's spelling goes into "Title in English letters".
+- "Filters" on the Add book page: title, author, publisher, subject, language and years. They also work
+  with nothing in the search box. Results can be put in order by best match, newest, oldest or title.
+
+### Changed
+
+- A search result describes one real edition: the one in the language you look for. Before, it could show
+  the publisher and ISBN of any edition.
+- Results from Google Books have their own group, with credit and a link to each book, as Google asks.
+
+### Database migrations
+
+None.
+
 ## v0.10.0 (2026-10-15)
 
 A calm reading rhythm, and your library arranged your way.

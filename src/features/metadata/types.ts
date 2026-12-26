@@ -14,7 +14,10 @@ export type BookCandidate = {
   authors: string[];
   description: string | null;
   publisher: string | null;
+  /** This edition's date, as the provider writes it. */
   publishedDate: string | null;
+  /** The year the book first came out, when a search knows it. */
+  firstPublished?: number | null;
   pageCount: number | null;
   /** ISO 639-1 when known (e.g. "en", "bn"), otherwise the provider's code. */
   language: string | null;
@@ -22,6 +25,8 @@ export type BookCandidate = {
   isbn13: string | null;
   /** Always https. */
   coverUrl: string | null;
+  /** How the catalogue spells it, when it is shown in Bangla script instead. */
+  asListed?: { title: string; authors: string[] };
 };
 
 /** Why a lookup produced nothing usable. */

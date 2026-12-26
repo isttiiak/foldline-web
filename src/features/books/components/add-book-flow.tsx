@@ -26,6 +26,7 @@ import { type ShelfKeys, toShelfKeySets } from "../shelf-match";
 import { BookCover } from "./book-cover";
 import { BookForm } from "./book-form";
 import { FindBook } from "./find-book";
+import { NO_FILTERS } from "./search-filters";
 
 type Step =
   | { name: "find" }
@@ -145,6 +146,7 @@ export function AddBookFlow({
   const [step, setStep] = useState<Step>({ name: "find" });
   // A shared book fills the box once; kept across Back and cleared on "Add another".
   const [query, setQuery] = useState(shared ?? "");
+  const [filters, setFilters] = useState(NO_FILTERS);
   const [addedKeys, setAddedKeys] = useState<ShelfKeys>(EMPTY_SHELF_KEYS);
 
   const combinedShelfKeys = useMemo(
@@ -212,6 +214,8 @@ export function AddBookFlow({
           <FindBook
             text={query}
             onTextChange={setQuery}
+            filters={filters}
+            onFiltersChange={setFilters}
             shelfKeys={combinedShelfKeys}
             onQuickAdd={handleQuickAdd}
             onPick={(candidate, prefill) =>
@@ -246,6 +250,7 @@ export function AddBookFlow({
             candidate={step.candidate}
             onAnother={() => {
               setQuery("");
+              setFilters(NO_FILTERS);
               setStep({ name: "find" });
             }}
           />

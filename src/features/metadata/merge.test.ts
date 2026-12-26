@@ -4,9 +4,13 @@ import {
   EDITION_FILL_ONLY,
   editionFieldsFrom,
   enrichmentPatch,
+  inBanglaScript,
   lockFields,
   mergeCandidates,
   mergeProviderIds,
+  WORK_FILL_ONLY,
+  withoutRepeats,
+  workFieldsFrom,
 } from "./merge";
 import type { BookCandidate } from "./types";
 
@@ -25,6 +29,58 @@ const base: BookCandidate = {
   isbn13: "9780140268867",
   coverUrl: null,
 };
+
+describe("withoutRepeats", () => {
+  test("keeps the first record whole, unless only a later one has a cover", () => {
+    const plain = { ...base, isbn13: null, pageCount: 500 };
+    const covered = {
+      ...base,
+      publisher: "Vintage",
+      coverUrl: "https://covers.openlibrary.org/b/id/1-L.jpg",
+    };
+    const other = { ...base, title: "Iliad", isbn13: null };
+    expect(withoutRepeats([plain, other, covered])).toEqual([covered, other]);
+    expect(withoutRepeats([covered, plain])).toEqual([covered]);
+  });
+});
+
+describe("inBanglaScript", () => {
+  const listed: BookCandidate = {
+    ...base,
+    title: "Pradoshe prākr̥tajana",
+    authors: ["Ālī, Śaokata", "Harish Trivedi"],
+    publisher: "UPL",
+    language: "bn",
+  };
+
+  test("reads what it can, and puts a surname last", () => {
+    expect(inBanglaScript(listed)).toMatchObject({
+      title: "প্রদোষে প্রাকৃতজন",
+      authors: ["শওকত আলী", "Harish Trivedi"],
+      publisher: "UPL",
+      asListed: { title: listed.title, authors: listed.authors },
+    });
+  });
+
+  test("other languages and everyday spellings are left alone", () => {
+    const sanskrit = { ...listed, language: "sa" };
+    expect(inBanglaScript(sanskrit)).toBe(sanskrit);
+    const plain = { ...listed, title: "Deyal", authors: ["Humayun Ahmed"] };
+    expect(inBanglaScript(plain)).toEqual(plain);
+  });
+
+  test("the catalogue's spelling only ever fills an empty romanised title", () => {
+    const patch = (title_romanized: string | null) =>
+      enrichmentPatch({
+        current: { title_romanized },
+        incoming: workFieldsFrom(inBanglaScript(listed)),
+        locks: ["title"],
+        fillOnly: WORK_FILL_ONLY,
+      });
+    expect(patch(null)).toEqual({ title_romanized: listed.title });
+    expect(patch("Prodoshe Prakritojon")).toEqual({});
+  });
+});
 
 describe("mergeCandidates", () => {
   test("the primary wins; the secondary fills gaps", () => {

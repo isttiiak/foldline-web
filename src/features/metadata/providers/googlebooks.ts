@@ -1,15 +1,22 @@
 import { isValidIsbn10, isValidIsbn13, normalizeIsbn } from "../isbn";
 import { type GoogleBooksVolume, googleBooksVolumeSchema } from "../schemas";
+import type { GoogleBooksQuery } from "../search";
 import type { BookCandidate } from "../types";
 import { clean, httpsUrl, languageCode, plainText } from "./normalize";
 
 export const GOOGLE_BOOKS_ORIGIN = "https://www.googleapis.com";
 
-function volumesUrl(q: string, limit: number, apiKey: string | null): string {
+function volumesUrl(
+  q: string,
+  limit: number,
+  apiKey: string | null,
+  more: Record<string, string> = {},
+): string {
   const params = new URLSearchParams({
     q,
     maxResults: String(limit),
     printType: "books",
+    ...more,
   });
   if (apiKey) params.set("key", apiKey);
   return `${GOOGLE_BOOKS_ORIGIN}/books/v1/volumes?${params}`;
@@ -23,11 +30,14 @@ export function googleBooksIsbnUrl(
 }
 
 export function googleBooksSearchUrl(
-  query: string,
+  query: GoogleBooksQuery,
   apiKey: string | null,
   limit = 20,
 ): string {
-  return volumesUrl(query, limit, apiKey);
+  return volumesUrl(query.q, limit, apiKey, {
+    ...(query.language && { langRestrict: query.language }),
+    ...(query.newest && { orderBy: "newest" }),
+  });
 }
 
 /** Google's thumbnail, over https and without the page-curl effect. */

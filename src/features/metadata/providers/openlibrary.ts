@@ -4,6 +4,7 @@ import {
   type OpenLibrarySearchDoc,
   openLibrarySearchDocSchema,
 } from "../schemas";
+import type { OpenLibraryQuery } from "../search";
 import type { BookCandidate } from "../types";
 import { clean, languageCode, plainText } from "./normalize";
 
@@ -22,6 +23,23 @@ const SEARCH_FIELDS = [
   "publisher",
 ].join(",");
 
+/** The same, with the one edition of each book that fits the search best. */
+const SEARCH_FIELDS_WITH_EDITION = [
+  SEARCH_FIELDS,
+  "editions",
+  ...[
+    "key",
+    "title",
+    "subtitle",
+    "language",
+    "publisher",
+    "publish_date",
+    "cover_i",
+    "isbn",
+    "number_of_pages",
+  ].map((field) => `editions.${field}`),
+].join(",");
+
 export function openLibraryIsbnUrl(isbn13: string): string {
   return `${OPEN_LIBRARY_ORIGIN}/isbn/${isbn13}.json`;
 }
@@ -36,12 +54,17 @@ export function openLibraryIsbnSearchUrl(isbn13: string): string {
   return `${OPEN_LIBRARY_ORIGIN}/search.json?${params}`;
 }
 
-export function openLibrarySearchUrl(query: string, limit = 20): string {
+export function openLibrarySearchUrl(
+  query: OpenLibraryQuery,
+  limit = 20,
+): string {
   const params = new URLSearchParams({
-    q: query,
-    fields: SEARCH_FIELDS,
+    q: query.q,
+    fields: SEARCH_FIELDS_WITH_EDITION,
     limit: String(limit),
   });
+  if (query.sort) params.set("sort", query.sort);
+  if (query.language) params.set("lang", query.language);
   return `${OPEN_LIBRARY_ORIGIN}/search.json?${params}`;
 }
 
@@ -70,38 +93,75 @@ function firstIsbn(
   return null;
 }
 
-/** One search result (a work) as a candidate. */
+/** The value of a list with exactly one: a work lists every edition's, in no order. */
+function only(values: string[] | undefined): string | undefined {
+  return values?.length === 1 ? values[0] : undefined;
+}
+
+/** A title as catalogued, without the "=" or "/" that led on to another field. */
+function printedTitle(title: string | undefined): string | null {
+  return clean(title?.replace(/[\s=/:;,]+$/, ""), 1000);
+}
+
+/**
+ * One search result as a candidate: the work, described by the edition that fits the
+ * search. Details of other editions are never mixed in. `language` is the one looked
+ * for, for editions in several.
+ */
 export function mapOpenLibraryDoc(
   doc: OpenLibrarySearchDoc,
+  language: string | null = null,
 ): BookCandidate | null {
-  const title = clean(doc.title, 1000);
+  const edition = doc.editions?.docs[0];
+  const title = printedTitle(edition?.title) ?? printedTitle(doc.title);
   if (!title) return null;
+  const languages = edition?.language?.map(languageCode) ?? [];
+  const firstPublished = doc.first_publish_year ?? null;
   return {
     provider: "openlibrary",
-    providerIds: { openlibrary: { work: olid(doc.key) } },
+    providerIds: {
+      openlibrary: {
+        work: olid(doc.key),
+        ...(edition?.key && { edition: olid(edition.key) }),
+      },
+    },
     title,
-    subtitle: clean(doc.subtitle, 1000),
+    subtitle: clean(edition ? edition.subtitle : doc.subtitle, 1000),
     authors: (doc.author_name ?? [])
       .map((name) => clean(name, 500))
       .filter((name): name is string => name !== null),
     description: null,
-    publisher: clean(doc.publisher?.[0], 500),
-    publishedDate: doc.first_publish_year
-      ? String(doc.first_publish_year)
-      : null,
-    pageCount: doc.number_of_pages_median ?? null,
-    language: languageCode(doc.language?.[0]),
-    isbn10: firstIsbn(doc.isbn, isValidIsbn10),
-    isbn13: firstIsbn(doc.isbn, isValidIsbn13),
-    coverUrl: openLibraryCoverUrl(doc.cover_i),
+    publisher: clean(
+      edition ? edition.publisher?.[0] : only(doc.publisher),
+      500,
+    ),
+    publishedDate:
+      clean(edition?.publish_date?.[0], 50) ??
+      (firstPublished ? String(firstPublished) : null),
+    firstPublished,
+    pageCount: edition
+      ? (edition.number_of_pages ?? null)
+      : (doc.number_of_pages_median ?? null),
+    language: edition
+      ? (languages.find((code) => code === language) ?? languages[0] ?? null)
+      : languageCode(only(doc.language)),
+    isbn10: firstIsbn(edition ? edition.isbn : doc.isbn, isValidIsbn10),
+    isbn13: firstIsbn(edition ? edition.isbn : doc.isbn, isValidIsbn13),
+    coverUrl:
+      openLibraryCoverUrl(edition?.cover_i) ?? openLibraryCoverUrl(doc.cover_i),
   };
 }
 
 /** Parse search.json docs one by one, dropping records that do not fit. */
-export function mapOpenLibraryDocs(docs: unknown[]): BookCandidate[] {
+export function mapOpenLibraryDocs(
+  docs: unknown[],
+  language: string | null = null,
+): BookCandidate[] {
   return docs.flatMap((raw) => {
     const parsed = openLibrarySearchDocSchema.safeParse(raw);
-    const candidate = parsed.success ? mapOpenLibraryDoc(parsed.data) : null;
+    const candidate = parsed.success
+      ? mapOpenLibraryDoc(parsed.data, language)
+      : null;
     return candidate ? [candidate] : [];
   });
 }

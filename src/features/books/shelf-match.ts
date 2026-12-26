@@ -22,12 +22,18 @@ export function toShelfKeySets(shelfKeys: ShelfKeys): ShelfKeySets {
 
 /** Whether a candidate book already exists on the shelf (by ISBN-13 or titleKey + firstAuthor). */
 export function isCandidateOnShelf(
-  candidate: Pick<BookCandidate, "title" | "authors" | "isbn13" | "isbn10">,
+  candidate: Pick<
+    BookCandidate,
+    "title" | "authors" | "isbn13" | "isbn10" | "asListed"
+  >,
   shelf: ShelfKeySets,
 ): boolean {
   const isbn13 =
     candidate.isbn13 ?? (candidate.isbn10 ? toIsbn13(candidate.isbn10) : null);
   if (isbn13 && shelf.isbns.has(isbn13)) return true;
-  const key = bookKey(candidate.title, candidate.authors[0]);
-  return Boolean(key && shelf.keys.has(key));
+  // Also as the catalogue spells it: it may have been added that way before.
+  return [candidate, candidate.asListed].some((book) => {
+    const key = book && bookKey(book.title, book.authors[0]);
+    return Boolean(key && shelf.keys.has(key));
+  });
 }
