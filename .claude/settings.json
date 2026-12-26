@@ -38,6 +38,7 @@
       "Bash(pnpm supabase link *)",
       "Bash(pnpm supabase db push *)",
       "Bash(pnpm supabase db reset --linked *)",
+      "Bash(pnpm supabase *--remote*)",
       "Bash(git push --force*)",
       "Bash(git push -f*)",
       "Bash(gh repo delete*)",

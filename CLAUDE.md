@@ -45,7 +45,7 @@ move fast; do not rely on memory for Next.js, Supabase, Tailwind v4 or Serwist A
    adds a table also adds a pgTAP test proving user A cannot see or change user B's rows.
 2. Schema changes happen ONLY through new migration files. Never edit an applied migration
    (see `docs/MIGRATIONS.md`); fixes go in a new file. Follow "Migration handoff" below.
-3. NEVER run anything against a remote Supabase project (`db push`, `link`, `--linked`).
+3. NEVER run anything against a remote Supabase project (`db push`, `link`, `--linked`, `--remote`).
    The owner applies every migration by hand in the Supabase SQL Editor.
 4. The secret (service-role) key is used only in server code under `src/lib/supabase/admin.ts`.
    Never import it into client components. Never read `.env*` files; use `.env.example`.
