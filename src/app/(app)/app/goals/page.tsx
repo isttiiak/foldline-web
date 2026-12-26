@@ -11,7 +11,8 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function GoalsPage() {
-  const profile = await getProfile();
-  const { goals, today } = await getGoals(profile?.timezone ?? "UTC");
+  const { goals, today } = await getGoals(
+    getProfile().then((profile) => profile?.timezone ?? "UTC"),
+  );
   return <GoalsView goals={goals} today={today} />;
 }

@@ -1,5 +1,6 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
 import {
@@ -39,5 +40,7 @@ export async function deleteAccountAction(
     console.error("[account] delete failed:", result.error);
     return { status: "error", reason: "generic" };
   }
+  // Pages kept in the browser go with the account.
+  revalidatePath("/", "layout");
   redirect(GOODBYE_PATH);
 }

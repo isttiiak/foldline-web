@@ -5,12 +5,12 @@ import { cache } from "react";
 import { ratingScaleFrom, type RatingScale } from "@/features/custom/schemas";
 import { getSessionUser } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
+import { signedLinks } from "@/lib/supabase/signed-links";
 
 import type { EditionFormat } from "../schemas";
 import { settingsObject } from "./settings";
 
 export const AVATAR_BUCKET = "avatars";
-const SIGNED_URL_SECONDS = 60 * 60;
 
 export type Profile = {
   id: string;
@@ -53,10 +53,8 @@ export const getProfile = cache(async (): Promise<Profile | null> => {
 
   let ownPhoto: string | null = null;
   if (row.avatar_path) {
-    const { data } = await supabase.storage
-      .from(AVATAR_BUCKET)
-      .createSignedUrl(row.avatar_path, SIGNED_URL_SECONDS);
-    ownPhoto = data?.signedUrl ?? null;
+    const links = await signedLinks(supabase, AVATAR_BUCKET, [row.avatar_path]);
+    ownPhoto = links.get(row.avatar_path) ?? null;
   }
 
   return {

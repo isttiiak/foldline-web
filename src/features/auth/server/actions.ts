@@ -1,6 +1,7 @@
 "use server";
 
 import { headers } from "next/headers";
+import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
 import { AUTH_METHODS } from "@/features/auth/config";
@@ -80,5 +81,7 @@ export async function signInWithGoogle(formData: FormData): Promise<void> {
 
 export async function signOutAction(): Promise<void> {
   await signOut();
+  // Pages kept in the browser go too: the next person must never see them.
+  revalidatePath("/", "layout");
   redirect("/");
 }
