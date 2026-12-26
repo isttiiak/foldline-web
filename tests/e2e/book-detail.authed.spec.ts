@@ -100,7 +100,9 @@ test("edit a book, log progress, finish, reread, and remove it", async ({
   ).toBeVisible(SAVE);
   await expect(page.getByRole("heading", { name: "This read" })).toBeVisible();
   await expect(page.getByRole("radio", { name: "Reading" })).toBeChecked();
-  await page.getByRole("button", { name: "Delete this read" }).click();
+  // The first "More" is the book's, the next one this read's.
+  await page.getByRole("button", { name: "More" }).nth(1).click();
+  await page.getByRole("menuitem", { name: "Delete this read" }).click();
   await page.getByRole("button", { name: "Delete read" }).click();
   await expect(
     page.getByRole("heading", { name: "Earlier reads" }),
@@ -122,7 +124,8 @@ test("edit a book, log progress, finish, reread, and remove it", async ({
   await expect(editions.getByRole("listitem")).toHaveCount(1, SAVE);
 
   // Remove the book: back on the shelf, and it is gone.
-  await page.getByRole("button", { name: "Remove book" }).click();
+  await page.getByRole("button", { name: "More" }).first().click();
+  await page.getByRole("menuitem", { name: "Remove book" }).click();
   const confirm = page.getByRole("alertdialog");
   await expect(confirm).toContainText("cannot be undone");
   await confirm.getByRole("button", { name: "Remove book" }).click();

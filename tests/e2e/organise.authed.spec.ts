@@ -48,7 +48,6 @@ test("tags, manual shelves and smart shelves", async ({ page }) => {
   const tags = organise.getByLabel("Tags", { exact: true });
   await tags.fill("cosy");
   await tags.press("Enter");
-  await organise.getByRole("button", { name: "Save tags" }).click();
   await expect(organise.getByText("Saved")).toBeVisible(SAVE);
 
   // Make a shelf, then put the book on it.
@@ -78,6 +77,12 @@ test("tags, manual shelves and smart shelves", async ({ page }) => {
 
   // The library filters by tag and by shelf.
   await page.goto("/app");
+  await expect(async () => {
+    await page.getByRole("button", { name: /^Filters/ }).click();
+    await expect(page.getByLabel("Tag", { exact: true })).toBeVisible({
+      timeout: 2_000,
+    });
+  }).toPass(SAVE);
   await page.getByLabel("Tag", { exact: true }).selectOption({ label: "cosy" });
   await expect(page).toHaveURL(/tag=/, SAVE);
   await expect(shelfBooks(page)).toHaveCount(1, SAVE);

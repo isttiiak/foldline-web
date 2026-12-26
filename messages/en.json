@@ -155,6 +155,8 @@
   },
   "AppNav": {
     "label": "Main",
+    "quickLabel": "Quick links",
+    "menu": "Menu",
     "library": "Library",
     "add": "Add book",
     "profile": "Profile",
@@ -186,7 +188,6 @@
     "title": "Your library",
     "emptyTitle": "A fresh, empty shelf",
     "emptyBody": "Search by title or author, paste an ISBN or a book link, or type a book in by hand. Your first one is a few taps away.",
-    "add": "Add a book",
     "addFirst": "Add your first book",
     "toolbar": {
       "label": "Find and sort your books",
@@ -215,8 +216,12 @@
       "allStatuses": "All your statuses",
       "series": "Series",
       "allSeries": "All series",
-      "seriesBadge": "Series: {series}",
-      "clearSeries": "Clear series filter {series}"
+      "filters": "Filters",
+      "filtersOn": "Filters, {count} on",
+      "activeFilters": "Filters on now",
+      "filterBadge": "{kind}: {name}",
+      "clearFilter": "Clear {kind, select, format {format} tag {tag} shelf {shelf} status {status} other {series}} filter {name}",
+      "unknown": "no longer here"
     },
     "count": "{count, plural, one {# book} other {# books}}",
     "noMatchesTitle": "Nothing matches that",
@@ -393,6 +398,7 @@
       "back": "Back to your library"
     },
     "hero": {
+      "more": "More",
       "pages": "{count, plural, one {# page} other {# pages}}",
       "duration": "{hours} h {minutes} min",
       "seriesWithPosition": "{series} · {position}",
@@ -508,6 +514,7 @@
       "save": "Save words",
       "saved": "Saved."
     },
+    "more": "More",
     "delete": {
       "open": "Delete this read",
       "question": "Delete this read and its progress?",
@@ -778,6 +785,13 @@
   },
   "Settings": {
     "metaTitle": "Settings",
+    "groups": {
+      "label": "Settings sections",
+      "reading": "Reading",
+      "app": "App",
+      "data": "Your data",
+      "account": "Account"
+    },
     "title": "Settings",
     "account": {
       "title": "Account",
@@ -870,6 +884,7 @@
     },
     "hero": {
       "unnamed": "Reader",
+      "edit": "Edit profile",
       "detailsLabel": "About your account",
       "memberSince": "With Foldline since {date}",
       "booksOnShelf": "{count, plural, =0 {No books on your shelf yet} one {# book on your shelf} other {# books on your shelf}}",
@@ -885,7 +900,6 @@
       "other": "Other"
     },
     "form": {
-      "title": "About you",
       "name": "Name",
       "bio": "About you as a reader",
       "bioHint": "Optional, private, and yours to change any time.",
@@ -901,6 +915,7 @@
       "removeGenre": "Remove {genre}",
       "ideas": "Ideas:",
       "save": "Save changes",
+      "cancel": "Cancel",
       "saved": "Saved. Lovely.",
       "errors": {
         "name": "Please enter a name of 1 to 80 characters.",
@@ -913,7 +928,6 @@
       }
     },
     "photo": {
-      "title": "Photo",
       "hint": "Any photo works: it is cropped to a square and kept small and private.",
       "add": "Add a photo",
       "change": "Change photo",
@@ -1152,7 +1166,6 @@
       "removeTag": "Remove the tag {name}",
       "addTag": "Add the tag {name}",
       "suggestions": "Tags you already use",
-      "saveTags": "Save tags",
       "tagsSaved": "Saved",
       "shelves": "On your shelves",
       "noShelves": "You have no shelves of your own yet.",

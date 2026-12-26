@@ -70,8 +70,38 @@ describe("LibraryToolbar search box", () => {
 describe("LibraryToolbar organising filters", () => {
   const tag = { id: "11111111-1111-4111-8111-111111111111", name: "cosy" };
 
+  const openFilters = () =>
+    fireEvent.click(screen.getByRole("button", { name: /^Filters/ }));
+
+  test("wait behind one button, and what is on shows as a chip", () => {
+    replace.mockReset();
+    render(
+      <NextIntlClientProvider locale="en" messages={messages}>
+        <LibraryToolbar
+          params={{ ...base, format: "ebook", tag: tag.id }}
+          counts={counts}
+          tags={[tag]}
+        />
+      </NextIntlClientProvider>,
+    );
+    expect(screen.queryByLabelText("Tag")).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Filters, 2 on" }),
+    ).toHaveAttribute("aria-expanded", "false");
+    expect(screen.getByText("Format: Ebook")).toBeInTheDocument();
+    fireEvent.click(
+      screen.getByRole("button", { name: "Clear tag filter cosy" }),
+    );
+    expect(replace).toHaveBeenCalledWith("/app?format=ebook", {
+      scroll: false,
+    });
+    openFilters();
+    expect(screen.getByLabelText("Tag")).toHaveValue(tag.id);
+  });
+
   test("appear only when there is something to filter by", () => {
     const { rerender } = render(ui(base));
+    openFilters();
     expect(screen.queryByLabelText("Tag")).not.toBeInTheDocument();
     rerender(
       <NextIntlClientProvider locale="en" messages={messages}>
@@ -103,6 +133,7 @@ describe("LibraryToolbar organising filters", () => {
         />
       </NextIntlClientProvider>,
     );
+    openFilters();
     const select = screen.getByLabelText("Series");
     fireEvent.change(select, { target: { value: "Earthsea" } });
     expect(replace).toHaveBeenCalledWith("/app?series=Earthsea", {

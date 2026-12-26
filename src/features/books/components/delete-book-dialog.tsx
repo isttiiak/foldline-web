@@ -11,7 +11,6 @@ import {
   AlertDialogDescription,
   AlertDialogFooter,
   AlertDialogTitle,
-  AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 
@@ -21,9 +20,16 @@ import { deleteBookAction } from "../server/detail-actions";
 export function DeleteBookDialog({
   workId,
   title,
+  open,
+  onOpenChange,
+  returnTo,
 }: {
   workId: string;
   title: string;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  /** What gets the focus back when it closes. */
+  returnTo: React.RefObject<HTMLElement | null>;
 }) {
   const t = useTranslations("BookDetail.delete");
   const tErrors = useTranslations("BookDetail.errors");
@@ -40,19 +46,8 @@ export function DeleteBookDialog({
   }
 
   return (
-    <AlertDialog>
-      <AlertDialogTrigger
-        render={
-          <Button
-            variant="ghost"
-            className="h-10 gap-2 rounded-xl px-4 text-muted-foreground hover:text-destructive"
-          />
-        }
-      >
-        <Trash2 className="size-4" aria-hidden />
-        {t("open")}
-      </AlertDialogTrigger>
-      <AlertDialogContent>
+    <AlertDialog open={open} onOpenChange={onOpenChange}>
+      <AlertDialogContent finalFocus={returnTo}>
         <AlertDialogTitle>{t("title", { title })}</AlertDialogTitle>
         <AlertDialogDescription>{t("body")}</AlertDialogDescription>
         {error && (

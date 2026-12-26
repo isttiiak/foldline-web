@@ -57,6 +57,7 @@ test("choose several books, change them together, then undo", async ({
   await bar.getByRole("button", { name: "Add tag" }).click();
   await expect(page.getByText("Tagged 2 books")).toBeVisible(SAVE);
   await page.getByRole("button", { name: "Done" }).click();
+  await page.getByRole("button", { name: /^Filters/ }).click();
   await expect(page.getByRole("search").getByLabel("Tag")).toBeVisible(SAVE);
   await page.getByRole("button", { name: "Undo", disabled: false }).click();
   await expect(page.getByText("Put back as it was.")).toBeVisible(SAVE);

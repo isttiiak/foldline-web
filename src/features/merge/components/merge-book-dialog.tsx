@@ -14,7 +14,6 @@ import {
   AlertDialogDescription,
   AlertDialogFooter,
   AlertDialogTitle,
-  AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { getPaletteBooks } from "@/features/library/server/palette";
@@ -32,16 +31,22 @@ export function MergeBookDialog({
   workId,
   title,
   authors,
+  open,
+  onOpenChange,
+  returnTo,
 }: {
   workId: string;
   title: string;
   authors: string[];
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  /** What gets the focus back when it closes. */
+  returnTo: React.RefObject<HTMLElement | null>;
 }) {
   const t = useTranslations("Merge");
   const router = useRouter();
   const offerUndo = useOfferUndo();
   const queryClient = useQueryClient();
-  const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [other, setOther] = useState<Picked | null>(null);
   const [keepThis, setKeepThis] = useState(true);
@@ -58,7 +63,7 @@ export function MergeBookDialog({
     .slice(0, 8);
 
   function reset(next: boolean) {
-    setOpen(next);
+    onOpenChange(next);
     if (!next) {
       setQuery("");
       setOther(null);
@@ -114,18 +119,7 @@ export function MergeBookDialog({
 
   return (
     <AlertDialog open={open} onOpenChange={reset}>
-      <AlertDialogTrigger
-        render={
-          <Button
-            variant="ghost"
-            className="h-10 gap-2 rounded-xl px-4 text-muted-foreground"
-          />
-        }
-      >
-        <Combine className="size-4" aria-hidden />
-        {t("open")}
-      </AlertDialogTrigger>
-      <AlertDialogContent>
+      <AlertDialogContent finalFocus={returnTo}>
         <AlertDialogTitle>{t("title")}</AlertDialogTitle>
         <AlertDialogDescription>{t("body")}</AlertDialogDescription>
 

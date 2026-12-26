@@ -3,10 +3,9 @@
 import { Check, Loader2, Plus } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
-import { useOptimistic, useState, useTransition } from "react";
+import { useOptimistic, useRef, useState, useTransition } from "react";
 
 import { TagInput } from "@/components/tag-input";
-import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 import { SHELF_LIMITS } from "../schemas";
@@ -34,29 +33,34 @@ export function BookOrganise({
   const t = useTranslations("Organise.book");
   const tErrors = useTranslations("Organise.errors");
   const [pending, startTransition] = useTransition();
+  const [savingTags, startSavingTags] = useTransition();
   const [draft, setDraft] = useState(tags);
+  const saved = useRef(tags);
+  const latest = useRef(0);
   const [savedTags, setSavedTags] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [onShelves, setOnShelves] = useOptimistic(shelfIds);
 
-  const asKey = (names: string[]) =>
-    names
-      .map((name) => name.toLowerCase())
-      .sort()
-      .join("\n");
-  const dirty = asKey(draft) !== asKey(tags);
   const chosen = new Set(draft.map((name) => name.toLowerCase()));
   const suggestions = allTags
     .filter((name) => !chosen.has(name.toLowerCase()))
     .slice(0, SUGGESTIONS);
 
-  function saveTags() {
+  /** Every change saves itself. One that fails goes back to what was last saved. */
+  function changeTags(names: string[]) {
+    const change = (latest.current += 1);
+    setDraft(names);
     setError(null);
     setSavedTags(false);
-    startTransition(async () => {
-      const result = await setBookTagsAction({ workId, names: draft });
-      if (result.status === "error") setError(tErrors(result.reason));
-      else setSavedTags(true);
+    startSavingTags(async () => {
+      const result = await setBookTagsAction({ workId, names });
+      if (result.status !== "error") saved.current = names;
+      // A newer change is on its way: it decides what shows.
+      if (change !== latest.current) return;
+      if (result.status === "error") {
+        setDraft(saved.current);
+        setError(tErrors(result.reason));
+      } else setSavedTags(true);
     });
   }
 
@@ -88,10 +92,7 @@ export function BookOrganise({
         <TagInput
           id="book-tags"
           values={draft}
-          onChange={(values) => {
-            setDraft(values);
-            setSavedTags(false);
-          }}
+          onChange={changeTags}
           max={SHELF_LIMITS.tagsPerBook}
           maxLength={SHELF_LIMITS.tagName}
           placeholder={t("tagsPlaceholder")}
@@ -109,10 +110,7 @@ export function BookOrganise({
               <li key={name}>
                 <button
                   type="button"
-                  onClick={() => {
-                    setDraft([...draft, name]);
-                    setSavedTags(false);
-                  }}
+                  onClick={() => changeTags([...draft, name])}
                   aria-label={t("addTag", { name })}
                   className="inline-flex press items-center gap-1 rounded-full border border-border px-2.5 py-1 text-xs text-muted-foreground hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
                 >
@@ -123,24 +121,24 @@ export function BookOrganise({
             ))}
           </ul>
         )}
-        <div className="flex items-center gap-3">
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            disabled={pending || !dirty}
-            onClick={saveTags}
-            className="h-9 gap-1.5 rounded-lg px-4"
-          >
-            {pending && dirty && (
-              <Loader2 className="size-3.5 animate-spin" aria-hidden />
-            )}
-            {t("saveTags")}
-          </Button>
-          <span aria-live="polite" className="text-sm text-teal">
-            {savedTags && !dirty && t("tagsSaved")}
-          </span>
-        </div>
+        <p
+          role="status"
+          className="flex h-5 items-center gap-1.5 text-sm text-teal"
+        >
+          {savingTags ? (
+            <Loader2
+              className="size-3.5 animate-spin text-muted-foreground"
+              aria-hidden
+            />
+          ) : (
+            savedTags && (
+              <>
+                <Check className="size-3.5" aria-hidden />
+                {t("tagsSaved")}
+              </>
+            )
+          )}
+        </p>
       </div>
 
       <fieldset className="flex flex-col gap-2" disabled={pending}>

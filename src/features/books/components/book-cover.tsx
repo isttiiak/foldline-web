@@ -1,5 +1,4 @@
-import Image from "next/image";
-
+import { ImageOr } from "@/components/image-or";
 import { CoverArt } from "@/features/covers/cover-art";
 import { designOrDefault } from "@/features/covers/designs";
 import { cn } from "@/lib/utils";
@@ -31,8 +30,8 @@ export function coverColours(title: string): readonly [string, string] {
 }
 
 /**
- * A book cover: the real image when there is one, otherwise a designed SVG cover
- * with the title and author on top (many local editions have no cover at all).
+ * A book cover: the real image when there is one that loads, otherwise a designed SVG
+ * cover with the title and author on top (many local editions have no cover at all).
  * `design` is the stored design id; without one a stable default is used.
  */
 export function BookCover({
@@ -50,6 +49,22 @@ export function BookCover({
   className?: string;
   sizes?: string;
 }) {
+  const designed = (
+    <div aria-hidden className="@container relative size-full">
+      <CoverArt design={designOrDefault(design, title)} />
+      {/* Type scales with the cover, so a small thumbnail stays readable. */}
+      <div className="relative flex size-full flex-col justify-between gap-1 p-[clamp(0.25rem,7cqw,0.75rem)] text-[#f3ead9] [text-shadow:0_1px_3px_rgb(0_0_0/0.55)]">
+        <span className="line-clamp-5 min-h-0 text-[clamp(0.5rem,9cqw,0.875rem)] leading-snug font-semibold break-words">
+          {title}
+        </span>
+        {author && (
+          <span className="line-clamp-2 shrink-0 text-[clamp(0.4375rem,7.5cqw,0.75rem)] opacity-90">
+            {author}
+          </span>
+        )}
+      </div>
+    </div>
+  );
   return (
     <div
       className={cn(
@@ -58,30 +73,15 @@ export function BookCover({
       )}
     >
       {src ? (
-        <Image
+        <ImageOr
           src={src}
-          alt=""
           fill
           sizes={sizes}
-          unoptimized
-          referrerPolicy="no-referrer"
           className="object-cover"
+          fallback={designed}
         />
       ) : (
-        <div aria-hidden className="@container relative size-full">
-          <CoverArt design={designOrDefault(design, title)} />
-          {/* Type scales with the cover, so a small thumbnail stays readable. */}
-          <div className="relative flex size-full flex-col justify-between gap-1 p-[clamp(0.25rem,7cqw,0.75rem)] text-[#f3ead9] [text-shadow:0_1px_3px_rgb(0_0_0/0.55)]">
-            <span className="line-clamp-5 min-h-0 text-[clamp(0.5rem,9cqw,0.875rem)] leading-snug font-semibold break-words">
-              {title}
-            </span>
-            {author && (
-              <span className="line-clamp-2 shrink-0 text-[clamp(0.4375rem,7.5cqw,0.75rem)] opacity-90">
-                {author}
-              </span>
-            )}
-          </div>
-        </div>
+        designed
       )}
       {/* The spine: a soft crease on the left edge. */}
       <span

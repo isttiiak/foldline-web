@@ -1,14 +1,12 @@
 "use client";
 
-import { Check, Loader2, LocateFixed, Plus } from "lucide-react";
-import { motion } from "motion/react";
+import { Loader2, LocateFixed, Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useActionState, useId, useState } from "react";
+import { startTransition, useActionState, useId, useState } from "react";
 
 import { Field, fieldClass } from "@/components/form-field";
 import { TagInput } from "@/components/tag-input";
 import { Button } from "@/components/ui/button";
-import { springs } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
 import {
@@ -34,10 +32,15 @@ const GENRE_IDEAS = [
   "Bangla literature",
 ];
 
-/** Name, bio, timezone and reading preferences. Everything is optional except a name. */
+/**
+ * Name, bio, timezone and reading preferences. Everything is optional except a name.
+ * What was typed stays when saving fails.
+ */
 export function ProfileForm({
   initial,
   timeZones,
+  onSaved,
+  onCancel,
 }: {
   initial: {
     displayName: string | null;
@@ -47,13 +50,23 @@ export function ProfileForm({
     favouriteGenres: string[];
   };
   timeZones: string[];
+  onSaved: () => void;
+  onCancel: () => void;
 }) {
   const t = useTranslations("Profile.form");
   const tFormats = useTranslations("Profile.formats");
   const id = useId();
   const [state, formAction, pending] = useActionState(
-    updateProfileAction,
+    async (previous: ProfileFormState, formData: FormData) => {
+      const next = await updateProfileAction(previous, formData);
+      if (next.status === "saved") onSaved();
+      return next;
+    },
     idle,
+  );
+  const [name, setName] = useState(initial.displayName ?? "");
+  const [formats, setFormats] = useState<EditionFormat[]>(
+    initial.preferredFormats,
   );
   const [bio, setBio] = useState(initial.bio ?? "");
   const [timezone, setTimezone] = useState(initial.timezone);
@@ -78,7 +91,15 @@ export function ProfileForm({
   );
 
   return (
-    <form action={formAction} className="flex flex-col gap-6">
+    <form
+      // Not `action`: React empties a form after one, and a failed save must keep it.
+      onSubmit={(event) => {
+        event.preventDefault();
+        const formData = new FormData(event.currentTarget);
+        startTransition(() => formAction(formData));
+      }}
+      className="flex flex-col gap-6"
+    >
       <Field
         id={`${id}-name`}
         label={t("name")}
@@ -89,7 +110,9 @@ export function ProfileForm({
           name="displayName"
           required
           maxLength={PROFILE_LIMITS.name}
-          defaultValue={initial.displayName ?? ""}
+          value={name}
+          onChange={(event) => setName(event.target.value)}
+          autoFocus
           autoComplete="name"
           aria-invalid={invalid("displayName") || undefined}
           aria-describedby={
@@ -171,7 +194,14 @@ export function ProfileForm({
                 type="checkbox"
                 name="preferredFormats"
                 value={value}
-                defaultChecked={initial.preferredFormats.includes(value)}
+                checked={formats.includes(value)}
+                onChange={(event) =>
+                  setFormats((current) =>
+                    event.target.checked
+                      ? [...current, value]
+                      : current.filter((format) => format !== value),
+                  )
+                }
                 className="peer sr-only"
               />
               <span className="inline-flex press items-center gap-1.5 rounded-full border border-border bg-background/50 px-4 py-2 text-sm text-muted-foreground transition-colors peer-checked:border-teal/50 peer-checked:bg-teal/15 peer-checked:text-teal peer-focus-visible:ring-3 peer-focus-visible:ring-ring/50 hover:text-foreground">
@@ -229,19 +259,17 @@ export function ProfileForm({
           {pending && <Loader2 className="size-4 animate-spin" aria-hidden />}
           {t("save")}
         </Button>
+        <Button
+          type="button"
+          variant="ghost"
+          size="lg"
+          disabled={pending}
+          className="h-11 rounded-xl px-5"
+          onClick={onCancel}
+        >
+          {t("cancel")}
+        </Button>
         <div aria-live="polite" className="text-sm">
-          {state.status === "saved" && !pending && (
-            <motion.p
-              key={state.savedAt}
-              initial={{ opacity: 0, x: -6 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={springs.gentle}
-              className="flex items-center gap-1.5 text-teal"
-            >
-              <Check className="size-4" aria-hidden />
-              {t("saved")}
-            </motion.p>
-          )}
           {state.status === "error" && (
             <p role="alert" className="text-destructive">
               {t(`errors.${state.reason}`)}

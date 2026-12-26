@@ -45,7 +45,8 @@ test("progress logged offline waits on the device and is added once back online"
   await expect(page.getByText("Page 50 of 200")).toBeVisible(SAVE);
 
   // Tidy up: remove the test book.
-  await page.getByRole("button", { name: "Remove book" }).click();
+  await page.getByRole("button", { name: "More" }).first().click();
+  await page.getByRole("menuitem", { name: "Remove book" }).click();
   await page
     .getByRole("alertdialog")
     .getByRole("button", { name: "Remove book" })
