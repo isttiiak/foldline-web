@@ -5,6 +5,7 @@ import {
   Combine,
   Ellipsis,
   Image as ImageIcon,
+  Info,
   Pencil,
   Trash2,
 } from "lucide-react";
@@ -12,8 +13,9 @@ import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useRef, useState } from "react";
 
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/ui/menu";
+import { detailsHref } from "@/features/discover/links";
 import { libraryHref } from "@/features/library/query";
 import { MergeBookDialog } from "@/features/merge/components/merge-book-dialog";
 import { PhotocardDialog } from "@/features/photocards/components/photocard-dialog";
@@ -64,6 +66,12 @@ export function BookHero({
       ? primary
       : book.editions.find((e) => e.coverSrc);
   const cover = covered?.coverSrc ?? null;
+  // What the catalogue says about it and its author, for a book that came from there.
+  const details = detailsHref(
+    primary?.openLibrary.work
+      ? primary.openLibrary
+      : (book.editions.find((e) => e.openLibrary.work)?.openLibrary ?? {}),
+  );
 
   const facts = [
     edition && tFormats(edition.format),
@@ -204,6 +212,19 @@ export function BookHero({
               <ImageIcon className="size-4 text-amber" aria-hidden />
               {t("shareCard")}
             </Button>
+            {details && (
+              <Link
+                href={details}
+                prefetch={false}
+                className={cn(
+                  buttonVariants({ variant: "outline" }),
+                  "h-10 gap-2 rounded-xl px-4",
+                )}
+              >
+                <Info className="size-4 text-teal" aria-hidden />
+                {t("details")}
+              </Link>
+            )}
             <Menu>
               <MenuTrigger
                 render={

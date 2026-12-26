@@ -3,6 +3,7 @@ import "server-only";
 import { cache } from "react";
 
 import { ratingScaleFrom, type RatingScale } from "@/features/custom/schemas";
+import { isRegion, type Region } from "@/features/discover/regions";
 import { getSessionUser } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { signedLinks } from "@/lib/supabase/signed-links";
@@ -32,6 +33,8 @@ export type Profile = {
   hideStats: boolean;
   /** How ratings look (or "off"). */
   ratingScale: RatingScale;
+  /** Whose books Discover shows, once chosen. */
+  region: Region | null;
 };
 
 /**
@@ -75,5 +78,6 @@ export const getProfile = cache(async (): Promise<Profile | null> => {
     timezoneAsked: settings.timezone_asked === true,
     hideStats: settings.hide_stats === true,
     ratingScale: ratingScaleFrom(row.settings),
+    region: isRegion(settings.region) ? settings.region : null,
   };
 });

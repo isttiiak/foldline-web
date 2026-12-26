@@ -51,6 +51,7 @@ export const openLibrarySearchDocSchema = z.object({
   title: text,
   subtitle: text,
   author_name: strings,
+  author_key: strings,
   cover_i: lenient(z.number()),
   first_publish_year: lenient(z.number()),
   isbn: strings,
@@ -67,6 +68,28 @@ export type OpenLibrarySearchDoc = z.infer<typeof openLibrarySearchDocSchema>;
 export const openLibrarySearchSchema = z.object({
   docs: z.array(z.unknown()).catch([]),
 });
+
+const note = lenient(z.union([z.string(), z.object({ value: z.string() })]));
+
+/** A work's own record. One that was merged into another says where it went. */
+export const openLibraryWorkSchema = z.object({
+  description: note,
+  subjects: strings,
+  type: lenient(z.object({ key: z.string() })),
+  location: text,
+});
+
+export const openLibraryAuthorSchema = z.object({
+  name: text,
+  bio: note,
+  birth_date: text,
+  death_date: text,
+  photos: lenient(z.array(z.number())),
+  links: lenient(z.array(z.object({ url: z.string() }))),
+  type: lenient(z.object({ key: z.string() })),
+  location: text,
+});
+export type OpenLibraryAuthor = z.infer<typeof openLibraryAuthorSchema>;
 
 // Google Books ---------------------------------------------------------------------------
 

@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 
-import { isCandidateOnShelf, toShelfKeySets } from "./shelf-match";
+import { isCandidateOnShelf, shelfFinder, toShelfKeySets } from "./shelf-match";
 
 describe("isCandidateOnShelf", () => {
   const shelf = toShelfKeySets({
@@ -108,4 +108,29 @@ describe("isCandidateOnShelf", () => {
       ),
     ).toBe(false);
   });
+});
+
+test("shelfFinder names the reader's book by catalogue id, ISBN or title", () => {
+  const find = shelfFinder({
+    works: [["OL1W", "by-work"]],
+    isbns: [["9780140268867", "by-isbn"]],
+    keys: [["dune|frankherbert", "by-title"]],
+  });
+  const nothing = {
+    providerIds: {},
+    title: "Unknown",
+    authors: [],
+    isbn13: null,
+    isbn10: null,
+  };
+  expect(
+    find({ ...nothing, providerIds: { openlibrary: { work: "OL1W" } } }),
+  ).toBe("by-work");
+  expect(find({ ...nothing, isbn13: "9780140268867" })).toBe("by-isbn");
+  expect(find({ ...nothing, title: "Dune", authors: ["Frank Herbert"] })).toBe(
+    "by-title",
+  );
+  expect(
+    find({ ...nothing, providerIds: { openlibrary: { work: "OL2W" } } }),
+  ).toBeNull();
 });

@@ -277,11 +277,17 @@ Done on 2026-12-26 (v1.9.0 and v1.10.0, no migration): functions moved next to t
 seconds, one profile card, simpler menu, library filters, book page and settings.
 
 Done on 2026-12-27 (v1.11.0, no migration): better search, part 1 of Phase 10 in `docs/ROADMAP.md`
-(`metadata/search.ts`, `search/library-spelling.ts`, `books/components/search-filters.tsx`). Next: the
-Discover tab. What the sources can do (checked live that day): Open Library has about 45,800 books with a
+(`metadata/search.ts`, `search/library-spelling.ts`, `books/components/search-filters.tsx`). What the sources can do (checked live that day): Open Library has about 45,800 books with a
 Bengali edition but covers for only 3% of them, and little that is new or upcoming in Bengali; Wikidata
 knows the big awards with Open Library ids for many winners, while many Bengali awards go to authors.
 
+Done on 2026-12-27 (v1.12.0, no migration): Discover tab and book details, part 2 of Phase 10
+(`src/features/discover/`, see "Discover" in `docs/ARCHITECTURE.md`). Next: awards. Open Library's coming
+soon and recent Bengali books are thin and partly self-published; search results do not link to the details
+page yet, because going back would lose the search.
+
+- [ ] Owner: look at Discover on the live site once deployed. The first reader of a row each day may wait up
+      to 10 seconds; the US row is the slowest.
 - [ ] Owner: check that `GOOGLE_BOOKS_API_KEY` is set on Vercel. Without a key Google refused every request.
 
 Next batches (proposed 2026-12-25, one per session):
