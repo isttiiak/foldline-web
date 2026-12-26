@@ -55,8 +55,11 @@ const NAV_ITEMS: NavItem[] = [
 ];
 
 const ADD_PATH = "/app/add";
+/** Details of books found on Discover belong to "Add / find books" too. */
+const DETAILS_PATH = "/app/discover";
 
 function isActive(pathname: string, href: string) {
+  if (href === ADD_PATH && pathname.startsWith(DETAILS_PATH)) return true;
   return href === "/app" ? pathname === "/app" : pathname.startsWith(href);
 }
 
@@ -145,7 +148,7 @@ function BottomBar({ menu }: { menu: React.ReactNode }) {
   const items = [
     { key: "library", href: "/app", icon: Library },
     { key: "shelves", href: "/app/shelves", icon: LibraryBig },
-    { key: "add", href: ADD_PATH, icon: BookPlus },
+    { key: "addShort", href: ADD_PATH, icon: BookPlus },
     { key: "highlights", href: "/app/highlights", icon: Quote },
   ] as const;
   return (

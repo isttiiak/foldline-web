@@ -1,7 +1,9 @@
 import "server-only";
 
 import { cache } from "react";
+import { z } from "zod";
 
+import { editionIdSchema, workIdSchema } from "@/features/discover/schemas";
 import type { ProgressUnit } from "@/features/progress/fraction";
 import { PROGRESS_LIMITS } from "@/features/progress/schemas";
 import { bookKey } from "@/features/merge/duplicates";
@@ -15,7 +17,7 @@ import {
 } from "@/features/covers/designs";
 
 import type { EditionFormat, ReadState } from "../schemas";
-import type { ShelfKeys } from "../shelf-match";
+import { type ShelfEntries, type ShelfKeys, shelfKeysOf } from "../shelf-match";
 import { signedCoverUrls } from "./covers";
 
 export type BookEdition = {
@@ -43,6 +45,8 @@ export type BookEdition = {
   coverDesign: string | null;
   /** The reader picked the design on purpose, so it beats the catalogue cover. */
   designChosen: boolean;
+  /** Its records at Open Library, when it came from there. */
+  openLibrary: { work?: string; edition?: string };
   locks: string[];
 };
 
@@ -86,6 +90,18 @@ export type BookDetail = {
   /** Newest first: the first one is the current read. */
   reads: BookRead[];
 };
+
+const openLibraryIdsSchema = z.object({
+  openlibrary: z.object({
+    work: workIdSchema.optional().catch(undefined),
+    edition: editionIdSchema.optional().catch(undefined),
+  }),
+});
+
+function openLibraryIds(providerIds: unknown): BookEdition["openLibrary"] {
+  const parsed = openLibraryIdsSchema.safeParse(providerIds);
+  return parsed.success ? parsed.data.openlibrary : {};
+}
 
 const toNumber = (value: number | string | null) =>
   value === null ? null : Number(value);
@@ -180,6 +196,7 @@ export const getBook = cache(async function getBook(
         hasCatalogueCover: Boolean(edition.cover_url),
         coverDesign: edition.cover_design,
         designChosen: edition.field_locks.includes(COVER_DESIGN_LOCK),
+        openLibrary: openLibraryIds(edition.provider_ids),
         locks: edition.field_locks,
       };
     }),
@@ -204,10 +221,10 @@ export const getBook = cache(async function getBook(
   };
 });
 
-/** ISBN-13s and title+first-author keys currently on the reader's shelf. */
-export async function getShelfKeys(
+/** What every book on the reader's shelf is recognised by, with its id. */
+export async function getShelfEntries(
   client?: Awaited<ReturnType<typeof createClient>>,
-): Promise<ShelfKeys> {
+): Promise<ShelfEntries> {
   const supabase = client ?? (await createClient());
   const { data, error } = await fetchAllPages((from, to) =>
     supabase
@@ -215,26 +232,34 @@ export async function getShelfKeys(
       .select(
         `id, title,
          work_authors(position, role, authors(name)),
-         editions!editions_work_id_user_id_fkey(isbn_13)`,
+         editions!editions_work_id_user_id_fkey(isbn_13, provider_ids)`,
       )
       .order("id")
       .range(from, to),
   );
+  const entries: ShelfEntries = { isbns: [], keys: [], works: [] };
   if (error) {
     console.error(`[books] shelf keys read failed: ${error.message}`);
-    return { isbns: [], keys: [] };
+    return entries;
   }
-  const isbns: string[] = [];
-  const keys: string[] = [];
   for (const work of data) {
     const first = [...work.work_authors]
       .filter((credit) => credit.role === "author")
       .sort((a, b) => a.position - b.position)[0]?.authors?.name;
     const key = bookKey(work.title, first);
-    if (key) keys.push(key);
+    if (key) entries.keys.push([key, work.id]);
     for (const edition of work.editions) {
-      if (edition.isbn_13) isbns.push(edition.isbn_13);
+      if (edition.isbn_13) entries.isbns.push([edition.isbn_13, work.id]);
+      const catalogued = openLibraryIds(edition.provider_ids).work;
+      if (catalogued) entries.works.push([catalogued, work.id]);
     }
   }
-  return { isbns, keys };
+  return entries;
+}
+
+/** ISBN-13s and title+first-author keys currently on the reader's shelf. */
+export async function getShelfKeys(
+  client?: Awaited<ReturnType<typeof createClient>>,
+): Promise<ShelfKeys> {
+  return shelfKeysOf(await getShelfEntries(client));
 }

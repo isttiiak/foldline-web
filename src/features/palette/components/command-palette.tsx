@@ -6,6 +6,7 @@ import {
   BarChart3,
   BookPlus,
   BookOpen,
+  Compass,
   Flag,
   Library,
   ListChecks,
@@ -27,6 +28,7 @@ import {
   CommandList,
 } from "@/components/ui/command";
 import { LogProgress } from "@/features/progress/components/log-progress";
+import { DISCOVER_PATH } from "@/features/discover/links";
 import { getPaletteBooks } from "@/features/library/server/palette";
 
 import { canLogProgress, fold, matchBooks, type PaletteBook } from "../match";
@@ -41,6 +43,7 @@ type Destination = { key: string; href: string; icon: LucideIcon };
 
 const DESTINATIONS: Destination[] = [
   { key: "add", href: "/app/add", icon: BookPlus },
+  { key: "discover", href: DISCOVER_PATH, icon: Compass },
   { key: "library", href: "/app", icon: Library },
   { key: "highlights", href: "/app/highlights", icon: Quote },
   { key: "stats", href: "/app/stats", icon: BarChart3 },
@@ -99,10 +102,17 @@ export function CommandPalette({
       (showStats || key !== "stats") &&
       (folded === "" ||
         fold(
-          tNav(
-            key as
-              "add" | "library" | "stats" | "goals" | "profile" | "settings",
-          ),
+          key === "discover"
+            ? t("discover")
+            : tNav(
+                key as
+                  | "add"
+                  | "library"
+                  | "stats"
+                  | "goals"
+                  | "profile"
+                  | "settings",
+              ),
         ).includes(folded)),
   );
   const showLogAction =
@@ -154,8 +164,8 @@ export function CommandPalette({
                         onSelect={() => go(href)}
                       >
                         <Icon className="size-4 text-amber" aria-hidden />
-                        {key === "add"
-                          ? t("addBook")
+                        {key === "add" || key === "discover"
+                          ? t(key === "add" ? "addBook" : "discover")
                           : t("goTo", {
                               place: tNav(
                                 key as

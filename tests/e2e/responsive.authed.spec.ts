@@ -159,6 +159,42 @@ test("every app page fits an iPhone SE screen", async ({ page }) => {
     await fits(page, "goals-form");
   }
 
+  await page.route("**/api/metadata/discover*", (route) =>
+    route.fulfill({
+      json: {
+        ok: true,
+        result: {
+          books: Array.from({ length: 12 }, (_, i) => ({
+            provider: "openlibrary",
+            providerIds: { openlibrary: { work: `OL${i + 1}W` } },
+            title: `A discovered book with a rather long title ${i}`,
+            subtitle: null,
+            authors: ["An author with quite a long name indeed"],
+            description: null,
+            publisher: null,
+            publishedDate: "January 12, 2027",
+            pageCount: null,
+            language: "en",
+            isbn10: null,
+            isbn13: null,
+            coverUrl: null,
+          })),
+          next: 2,
+        },
+      },
+    }),
+  );
+  await page.goto("/app/add?tab=discover");
+  await expect(
+    page.getByText("A discovered book with a rather long title 0").first(),
+  ).toBeVisible(SAVE);
+  await fits(page, "discover");
+  await page.goto("/app/add?tab=discover&row=soon");
+  await expect(page.getByRole("button", { name: "Show more" })).toBeVisible(
+    SAVE,
+  );
+  await fits(page, "discover-row");
+
   await page.goto(
     "/app/add?text=" +
       encodeURIComponent(

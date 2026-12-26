@@ -58,6 +58,7 @@ const baseBook: BookDetail = {
       boughtFrom: null,
       coverSrc: null,
       cardCoverSrc: null,
+      openLibrary: {},
       hasOwnCover: false,
       hasCatalogueCover: false,
       coverDesign: "dusk",

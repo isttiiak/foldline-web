@@ -109,7 +109,7 @@ One part per session, in this order. No "trending" or "popular" lists (charter);
 what other readers typed; only open data sources.
 
 - [x] Better search: Bengali library spelling both ways, filters, order, the edition that fits
-- [ ] Discover tab next to "Add a book" (`/app/add`): new, coming soon, Bengali and region rows; a details
+- [x] Discover tab next to "Add a book" (`/app/add`): new, coming soon, Bengali and region rows; a details
       page about a book and its author, from which it is added with a reading state
 - [ ] Awards: filter by award, year, country, winning book or winning author, from a list shipped with the
       app (made from Wikidata, CC0)

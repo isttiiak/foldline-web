@@ -15,6 +15,7 @@ const SEARCH_FIELDS = [
   "title",
   "subtitle",
   "author_name",
+  "author_key",
   "cover_i",
   "first_publish_year",
   "isbn",
@@ -57,15 +58,29 @@ export function openLibraryIsbnSearchUrl(isbn13: string): string {
 export function openLibrarySearchUrl(
   query: OpenLibraryQuery,
   limit = 20,
+  page = 1,
 ): string {
   const params = new URLSearchParams({
     q: query.q,
     fields: SEARCH_FIELDS_WITH_EDITION,
     limit: String(limit),
   });
+  if (page > 1) params.set("page", String(page));
   if (query.sort) params.set("sort", query.sort);
   if (query.language) params.set("lang", query.language);
   return `${OPEN_LIBRARY_ORIGIN}/search.json?${params}`;
+}
+
+export function openLibraryRecordUrl(kind: "works" | "authors", id: string) {
+  return `${OPEN_LIBRARY_ORIGIN}/${kind}/${id}.json`;
+}
+
+export function openLibraryPhotoUrl(
+  photoId: number | undefined,
+): string | null {
+  return photoId && photoId > 0
+    ? `https://covers.openlibrary.org/a/id/${photoId}-M.jpg`
+    : null;
 }
 
 export function openLibraryCoverUrl(
@@ -78,7 +93,7 @@ export function openLibraryCoverUrl(
 }
 
 /** "/works/OL45883W" -> "OL45883W" */
-function olid(key: string | undefined): string | undefined {
+export function olid(key: string | undefined): string | undefined {
   return key?.split("/").filter(Boolean).pop();
 }
 

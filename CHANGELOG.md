@@ -417,6 +417,28 @@ Finding a book, above all a Bengali one, works much better.
 
 None.
 
+## v1.12.0 (2026-12-27)
+
+Look around for your next book, not only for one you already know.
+
+### Added
+
+- "Add book" is now "Add / find books", with a Discover tab next to "Add a book": new books, Bengali
+  books, ones coming soon, books published in your region, recent Bengali books, and Bengali stories and
+  poems. "See all" opens a row in full.
+- Your region is guessed from your time zone. Choose another one (West Bengal has its own) and it is
+  remembered.
+- A details page for every book there: its description, subjects and edition, and its author with a photo,
+  a biography and other books, as far as Open Library knows them. Add it as Want to read, Reading or
+  Finished and its own page opens, for dates, rating and notes.
+- Books already on your shelf say so and open your own page. "Show details" on that page leads to what the
+  catalogue says about the book and its author.
+- "Discover books" in the search and actions palette.
+
+### Database migrations
+
+None.
+
 ## v0.10.0 (2026-10-15)
 
 A calm reading rhythm, and your library arranged your way.

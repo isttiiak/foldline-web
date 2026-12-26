@@ -65,7 +65,7 @@ const OPEN_LIBRARY_SEARCH_MS = 12_000;
 
 let warnedNoContact = false;
 
-function defaultDeps(): LookupDeps {
+export function lookupDeps(): LookupDeps {
   const env = metadataEnv();
   if (!env.OPEN_LIBRARY_CONTACT_EMAIL && !warnedNoContact) {
     warnedNoContact = true;
@@ -178,7 +178,7 @@ async function googleBooks(
  */
 export async function lookupIsbn(
   isbn13: string,
-  deps: LookupDeps = defaultDeps(),
+  deps: LookupDeps = lookupDeps(),
 ): Promise<LookupResult<BookCandidate>> {
   const key = cacheKey("isbn", isbn13);
   const [openLibrary, google] = await Promise.all([
@@ -217,7 +217,7 @@ export async function lookupIsbn(
  */
 export async function searchBooks(
   search: BookSearch,
-  deps: LookupDeps = defaultDeps(),
+  deps: LookupDeps = lookupDeps(),
 ): Promise<LookupResult<BookCandidate[]>> {
   const key = cacheKey("search", searchParams(search).toString());
   const cached = (

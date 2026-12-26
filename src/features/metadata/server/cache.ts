@@ -16,6 +16,14 @@ export const CACHE_TTL_SECONDS = {
   /** "Not found" is retried sooner: providers add records over time. */
   miss: DAY_SECONDS,
   search: DAY_SECONDS,
+  /** Kept long, and asked again when older than `fresh` says (`withStaleCache`). */
+  kept: 30 * DAY_SECONDS,
+} as const;
+
+/** How old an answer may get before it is asked for again, while the old one still shows. */
+export const FRESH_SECONDS = {
+  row: DAY_SECONDS,
+  details: 7 * DAY_SECONDS,
 } as const;
 
 /** What a provider said, as far as caching goes. */
@@ -24,7 +32,7 @@ export type ProviderOutcome<T> =
   | { status: "not_found" }
   | { status: "unavailable" };
 
-type Cached<T> = { found: true; value: T } | { found: false };
+type Cached<T> = { found: true; value: T; at?: number } | { found: false };
 
 export type CacheStore = {
   get(provider: ProviderName, key: string): Promise<Json | null>;
@@ -40,7 +48,10 @@ export type CacheStore = {
  * Cache keys are normalised and never tied to a user: `isbn:9780140449136`,
  * `search:q=the+odyssey&language=en`.
  */
-export function cacheKey(kind: "isbn" | "search", value: string): string {
+export function cacheKey(
+  kind: "isbn" | "search" | "discover" | "book" | "work" | "author",
+  value: string,
+): string {
   const normalised = value.trim().toLowerCase().replace(/\s+/g, " ");
   const key = `${kind}:${normalised}`;
   // A long search is cut, so a digest keeps two that start alike apart.
@@ -85,6 +96,61 @@ export async function withCache<T>(
   } catch (error) {
     console.error(`[metadata] cache write failed: ${String(error)}`);
   }
+  return outcome;
+}
+
+/**
+ * Like `withCache`, for answers that may be a little old: one past `freshSeconds` is
+ * served at once and asked for again `later`, so a slow provider is never waited for twice.
+ */
+export async function withStaleCache<T>(
+  store: CacheStore,
+  provider: ProviderName,
+  key: string,
+  freshSeconds: number,
+  load: () => Promise<ProviderOutcome<T>>,
+  later: (task: () => Promise<void>) => void,
+): Promise<ProviderOutcome<T>> {
+  const save = async (outcome: ProviderOutcome<T>) => {
+    if (outcome.status === "unavailable") return;
+    const payload: Cached<T> =
+      outcome.status === "found"
+        ? { found: true, value: outcome.value, at: Date.now() }
+        : { found: false };
+    try {
+      await store.set(
+        provider,
+        key,
+        payload as Json,
+        outcome.status === "found"
+          ? CACHE_TTL_SECONDS.kept
+          : CACHE_TTL_SECONDS.miss,
+      );
+    } catch (error) {
+      console.error(`[metadata] cache write failed: ${String(error)}`);
+    }
+  };
+
+  let cached: Cached<T> | null = null;
+  try {
+    cached = (await store.get(provider, key)) as Cached<T> | null;
+  } catch (error) {
+    console.error(`[metadata] cache read failed: ${String(error)}`);
+  }
+  if (cached && !cached.found) return { status: "not_found" };
+  if (cached) {
+    if (Date.now() - (cached.at ?? 0) > freshSeconds * 1000) {
+      later(async () => {
+        const outcome = await load();
+        // An old answer beats a sudden "nothing".
+        if (outcome.status === "found") await save(outcome);
+      });
+    }
+    return { status: "found", value: cached.value };
+  }
+
+  const outcome = await load();
+  await save(outcome);
   return outcome;
 }
 

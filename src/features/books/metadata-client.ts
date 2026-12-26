@@ -17,7 +17,7 @@ const KNOWN: MetadataFailure[] = [
   "invalid_input",
 ];
 
-async function getJson<T>(url: string, signal: AbortSignal): Promise<T> {
+export async function getJson<T>(url: string, signal: AbortSignal): Promise<T> {
   let response: Response;
   try {
     response = await fetch(url, {

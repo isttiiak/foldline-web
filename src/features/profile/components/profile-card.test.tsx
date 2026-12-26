@@ -29,6 +29,7 @@ const profile = {
   booksOnShelf: 3,
   hideStats: false,
   ratingScale: "stars" as const,
+  region: null,
 };
 const card = () =>
   renderWithIntl(

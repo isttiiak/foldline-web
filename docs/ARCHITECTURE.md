@@ -242,6 +242,18 @@ only, per-user limit `metadata-lookup`.
   library). `inBanglaScript` turns such records back into Bangla on the way out of the cache, only when
   every word can be read for certain (`fromLibrarySpelling` returns null otherwise), and keeps the
   catalogue's spelling in `asListed` for the romanised title and the "On your shelf" check.
+- Discover (`src/features/discover/`, `/app/add?tab=discover`, one row in full with `&row=`): `rows.ts` says
+  what each row asks Open Library, always bounded by year, language or place and in the catalogue's own
+  order. Open Library gives up on a query after 10 s, so the regions with the most books (`recent` in
+  `regions.ts`) ask for five years of fiction only. `GET /api/metadata/discover?row=&region=&page=` answers
+  for everyone alike: the cache key is the query, never the reader. Books dated after today are kept for
+  "coming soon", judged when read, not when cached. The region is `profiles.settings.region`, else guessed
+  from the time zone.
+- Details (`/app/discover/<work id>?edition=<edition id>`): the edition's search record, the work's record
+  (description, subjects, merged works followed) and up to two authors with their other books. A book already
+  on the shelf (`shelfFinder`: Open Library work id, ISBN, or title and author) links to the reader's own page.
+- Discover and details use `withStaleCache`: rows kept 30 days and refreshed after 1 (details after 7), the
+  old answer being served while `after()` asks again. They wait up to a few seconds for the shared budget.
 - Outgoing budgets are global counters in `rate_limits` (`openlibrary` 3/s, `googlebooks`
   10/s). Over budget or down means "try the other provider", never a long wait.
 - Open Library is called only with `OPEN_LIBRARY_CONTACT_EMAIL` set (sent in the User-Agent

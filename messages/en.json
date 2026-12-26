@@ -15,7 +15,11 @@
     "skipToContent": "Skip to content",
     "close": "Close",
     "openMenu": "Open menu",
-    "loading": "Turning the page"
+    "loading": "Turning the page",
+    "longText": {
+      "more": "Read more",
+      "less": "Show less"
+    }
   },
   "Errors": {
     "app": {
@@ -158,7 +162,7 @@
     "quickLabel": "Quick links",
     "menu": "Menu",
     "library": "Library",
-    "add": "Add book",
+    "add": "Add / find books",
     "profile": "Profile",
     "signOut": "Sign out",
     "settings": "Settings",
@@ -166,7 +170,8 @@
     "stats": "Stats",
     "goals": "Goals",
     "shelves": "Shelves",
-    "highlights": "Highlights"
+    "highlights": "Highlights",
+    "addShort": "Add / find"
   },
   "Palette": {
     "title": "Search and actions",
@@ -182,7 +187,8 @@
     "loading": "Looking through your shelf",
     "empty": "No books match that.",
     "open": "Search",
-    "shortcutHint": "Search and actions"
+    "shortcutHint": "Search and actions",
+    "discover": "Discover books"
   },
   "Library": {
     "title": "Your library",
@@ -246,8 +252,8 @@
     "finishError": "That read could not be updated. Open the book to finish it."
   },
   "AddBook": {
-    "metaTitle": "Add a book",
-    "title": "Add a book",
+    "metaTitle": "Add or find books",
+    "title": "Add or find books",
     "intro": "Find it by title or author, paste an ISBN or a link, or add it by hand. Local and Bangla editions are welcome even when no library knows them.",
     "find": {
       "label": "Find your book",
@@ -420,7 +426,103 @@
       "seeShelf": "See your shelf",
       "another": "Add another"
     },
-    "shared": "Shared from another app. Check the match below, then add it."
+    "shared": "Shared from another app. Check the match below, then add it.",
+    "tabs": {
+      "label": "Ways to find a book",
+      "add": "Add a book",
+      "discover": "Discover"
+    },
+    "discoverIntro": "Look around: new books, ones on their way, and plenty in Bengali. Open one to read about it and its author, then put it on your shelf if you like it."
+  },
+  "Discover": {
+    "title": "Discover",
+    "loading": "Looking through the catalogue",
+    "empty": "Nothing to show here yet.",
+    "allRows": "All of Discover",
+    "seeAll": "See all",
+    "seeAllLabel": "See all: {row}",
+    "showMore": "Show more",
+    "retry": "Try again",
+    "credit": "Books and covers come from <link>Open Library</link>, an open catalogue anyone can add to. Nothing about you is sent.",
+    "errors": {
+      "busy": "The book catalogue is slow right now. Try again in a moment.",
+      "rateLimited": "That was a lot of looking around at once. Please wait a little while, then try again."
+    },
+    "rows": {
+      "new": {
+        "title": "New books",
+        "hint": "In English, published lately."
+      },
+      "bengali": {
+        "title": "Bengali books",
+        "hint": "Novels, stories and more, old and new."
+      },
+      "soon": {
+        "title": "Coming soon",
+        "hint": "Announced, soonest first."
+      },
+      "region": {
+        "title": "From your region",
+        "titleIn": "Published in {region}",
+        "hint": "Books from publishers there."
+      },
+      "bengaliNew": {
+        "title": "Recent Bengali books",
+        "hint": "From the last few years, translations too."
+      },
+      "bengaliStories": {
+        "title": "Bengali stories and poems",
+        "hint": "Fiction, poetry and drama. Many have no cover picture, so they wear one of ours."
+      }
+    },
+    "region": {
+      "label": "Region",
+      "choose": "Choose a region",
+      "westBengal": "West Bengal",
+      "notSaved": "Your region could not be saved, so it may be back to the old one next time."
+    },
+    "card": {
+      "want": "Want to read",
+      "wantLabel": "Want to read {title}",
+      "onShelf": "On your shelf",
+      "details": "Details",
+      "detailsLabel": "Details of {title}"
+    },
+    "details": {
+      "metaTitle": "Book details",
+      "back": "Discover",
+      "by": "by {authors}",
+      "addHint": "Put it on your shelf as",
+      "format": "Format",
+      "onShelf": "On your shelf",
+      "openBook": "Open your book",
+      "firstPublished": "First published",
+      "publisher": "Publisher",
+      "published": "This edition",
+      "language": "Language",
+      "pages": "Pages",
+      "isbn": "ISBN",
+      "about": "About this book",
+      "noDescription": "The catalogue has no description of this book yet.",
+      "subjects": "Subjects",
+      "source": "See this book on Open Library",
+      "busy": "The book catalogue is slow right now. Try again in a moment.",
+      "rateLimited": "That was a lot of looking around at once. Please wait a little while, then try again.",
+      "retry": "Try again"
+    },
+    "author": {
+      "title": "About {name}",
+      "born": "Born {date}",
+      "died": "Died {date}",
+      "noBio": "The catalogue has no biography yet.",
+      "wikipedia": "Read on Wikipedia",
+      "more": "More by {name}"
+    },
+    "notFound": {
+      "title": "We could not find this book",
+      "body": "The catalogue does not have it, or the link is not quite right. There is plenty more to look at.",
+      "back": "Back to Discover"
+    }
   },
   "BookDetail": {
     "back": "Your library",
@@ -439,7 +541,8 @@
       "by": "by {authors}",
       "translatedBy": "Translated by {name}",
       "edit": "Edit details",
-      "shareCard": "Share card"
+      "shareCard": "Share card",
+      "details": "Show details"
     },
     "locks": {
       "locked": "Locked",
@@ -513,8 +616,6 @@
     },
     "about": {
       "title": "About this book",
-      "more": "Read more",
-      "less": "Show less",
       "originalTitle": "Original title",
       "originalLanguage": "Original language"
     }
