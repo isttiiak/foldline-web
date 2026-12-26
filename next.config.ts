@@ -54,7 +54,12 @@ const nextConfig: NextConfig = {
     }),
   },
   // One very large book of a restore; most requests stay well under the usual 1 MB.
-  experimental: { serverActions: { bodySizeLimit: "4mb" } },
+  experimental: {
+    serverActions: { bodySizeLimit: "4mb" },
+    // Going back to a page just seen is instant. Saving anything clears this
+    // (revalidatePath in the server actions), so it never hides a change.
+    staleTimes: { dynamic: 30 },
+  },
   // Keep the dev-only Next.js badge clear of the sidebar Sign out button.
   devIndicators: { position: "bottom-right" },
   async headers() {

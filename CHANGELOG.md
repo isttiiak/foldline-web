@@ -338,6 +338,25 @@ Your download is a real backup now: it comes back in.
 
 None.
 
+## v1.9.0 (2026-12-26)
+
+Pages open much sooner.
+
+### Changed
+
+- The app now runs next to its database (Tokyo) instead of on the other side of the world.
+- The library and goals pages ask for everything at once instead of one thing after another.
+- Going back to a page you just saw is instant. Anything you save still shows right away.
+- Your own cover photos and profile photo load once, not again on every page.
+
+### Security
+
+- Signing out or deleting your account also clears the pages your browser kept.
+
+### Database migrations
+
+None.
+
 ## v0.10.0 (2026-10-15)
 
 A calm reading rhythm, and your library arranged your way.

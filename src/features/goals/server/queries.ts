@@ -42,16 +42,16 @@ async function loadReading(
   supabase: Supabase,
   until: string,
 ): Promise<{ reads: GoalRead[]; events: GoalEvent[] }> {
-  const reads = await readAll((from, to) =>
+  // A day of slack so entries late on the last day in any time zone are seen.
+  const before = new Date(Date.parse(`${until}T00:00:00Z`) + 2 * 86_400_000);
+  const readsRead = readAll((from, to) =>
     supabase
       .from("reads")
       .select("id, state, finished_on, editions(page_count)")
       .order("id")
       .range(from, to),
   );
-  // A day of slack so entries late on the last day in any time zone are seen.
-  const before = new Date(Date.parse(`${until}T00:00:00Z`) + 2 * 86_400_000);
-  const events = await readAll((from, to) =>
+  const eventsRead = readAll((from, to) =>
     supabase
       .from("progress_events")
       .select("read_id, occurred_at, unit, value, fraction")
@@ -60,6 +60,7 @@ async function loadReading(
       .order("id")
       .range(from, to),
   );
+  const [reads, events] = await Promise.all([readsRead, eventsRead]);
   return {
     reads: reads.map((read) => ({
       id: read.id,
@@ -81,18 +82,24 @@ export type GoalsData = { goals: GoalWithProgress[]; today: string };
 
 /**
  * The reader's goals with their progress, current ones first. Reading data is
- * loaded only when there is at least one goal. Empty when the read fails.
+ * loaded only when there is at least one goal. Empty when the read fails. The time
+ * zone may still be on its way: the goals are asked for meanwhile.
  */
-export async function getGoals(timeZone: string): Promise<GoalsData> {
-  const today = todayIn(timeZone);
-  try {
-    const supabase = await createClient();
-    const { data, error } = await supabase
+export async function getGoals(
+  zone: string | Promise<string>,
+): Promise<GoalsData> {
+  const supabase = await createClient();
+  const [{ data, error }, timeZone] = await Promise.all([
+    supabase
       .from("reading_goals")
       .select(
         "id, metric, period, starts_on, ends_on, target, label, hidden, celebrated_at",
       )
-      .limit(PAGE_SIZE);
+      .limit(PAGE_SIZE),
+    zone,
+  ]);
+  const today = todayIn(timeZone);
+  try {
     if (error) throw new Error(error.message);
     if (!data?.length) return { goals: [], today };
 

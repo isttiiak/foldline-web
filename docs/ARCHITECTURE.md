@@ -8,7 +8,8 @@
   protected by RLS. Privileged work (enrichment, imports, KOReader sync) runs in route
   handlers / server actions with the secret key.
 - Hosting: Supabase Free tier (region: Tokyo, `ap-northeast-1`) + Vercel
-  (or Cloudflare) for Next.js.
+  for Next.js, with its functions pinned to Tokyo too (`vercel.json`, `hnd1`). Keep the two in one
+  place: a page asks the database several times.
 
 ## Folder structure
 
@@ -184,6 +185,9 @@ cascade`), its edition-less reads and copies, credits, tags and shelves to the k
   and never uses the file's ids or `user_id`. It does not run rules. Undo is one `import` entry
   (`addToImportUndo`). `RESTORED_TABLES` fails typecheck for a new exported table, and the sample in
   `__fixtures__/export.ts` for a new column; `tests/e2e/restore.authed.spec.ts` compares a whole round trip.
+- Speed: pages just seen are kept in the browser for 30 seconds (`staleTimes`). Every action that changes data
+  must call `refreshLibrary()` or `revalidatePath`, and signing out clears everything. Photo links come from
+  `signedLinks` (`src/lib/supabase/signed-links.ts`), which reuses a link per reader so browsers keep their copy.
 
 ### Later phases
 

@@ -1,12 +1,12 @@
 import "server-only";
 
 import { hasValidImageMagic } from "@/lib/image-magic";
+import { signedLinks } from "@/lib/supabase/signed-links";
 
 import { BOOK_LIMITS, COVER_TYPES } from "../schemas";
 import type { Supabase } from "./guard";
 
 export const COVER_BUCKET = "covers";
-const SIGNED_URL_SECONDS = 60 * 60;
 
 const EXTENSIONS: Record<(typeof COVER_TYPES)[number], string> = {
   "image/webp": "webp",
@@ -14,27 +14,12 @@ const EXTENSIONS: Record<(typeof COVER_TYPES)[number], string> = {
   "image/png": "png",
 };
 
-/**
- * Signed URLs for cover photos in the private bucket, in one request. Paths the
- * reader cannot read (or that no longer exist) are simply left out.
- */
-export async function signedCoverUrls(
+/** Links to cover photos in the private bucket; ones that cannot be read are left out. */
+export function signedCoverUrls(
   supabase: Supabase,
   paths: string[],
 ): Promise<Map<string, string>> {
-  const urls = new Map<string, string>();
-  if (paths.length === 0) return urls;
-  const { data, error } = await supabase.storage
-    .from(COVER_BUCKET)
-    .createSignedUrls(paths, SIGNED_URL_SECONDS);
-  if (error) {
-    console.error(`[books] cover links failed: ${error.message}`);
-    return urls;
-  }
-  for (const item of data) {
-    if (item.path && item.signedUrl) urls.set(item.path, item.signedUrl);
-  }
-  return urls;
+  return signedLinks(supabase, COVER_BUCKET, paths);
 }
 
 /** A picked cover photo from a form, if it is one we can store. */

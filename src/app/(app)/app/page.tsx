@@ -19,16 +19,18 @@ import { cn } from "@/lib/utils";
 export default async function LibraryPage({ searchParams }: PageProps<"/app">) {
   const t = await getTranslations("Library");
   const params = parseLibraryParams(await searchParams);
-  const profile = await getProfile();
+  const profileRead = getProfile();
   const [
+    profile,
     { books, total, hasMore, counts, hasBooks, seriesNames },
     { goals },
     tags,
     shelves,
     statuses,
   ] = await Promise.all([
+    profileRead,
     getLibrary(params),
-    getGoals(profile?.timezone ?? "UTC"),
+    getGoals(profileRead.then((reader) => reader?.timezone ?? "UTC")),
     getTags(),
     getShelves(),
     getCustomStatuses(),
