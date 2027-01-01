@@ -24,8 +24,8 @@ importers:
         specifier: ^2.121.0
         version: 2.121.0(@opentelemetry/api@1.9.1)
       '@tanstack/react-query':
-        specifier: ^5.108.9
-        version: 5.108.9(@types/react@19.3.4)(react@19.3.1)
+        specifier: ^5.109.0
+        version: 5.109.0(@types/react@19.3.4)(react@19.3.1)
       barcode-detector:
         specifier: ^3.2.6
         version: 3.2.6(@types/emscripten@1.41.6)
@@ -45,8 +45,8 @@ importers:
         specifier: ^8.0.4
         version: 8.0.4
       lucide-react:
-        specifier: ^1.95.0
-        version: 1.95.0(@types/react@19.3.4)(react@19.3.1)
+        specifier: ^1.96.0
+        version: 1.96.0(@types/react@19.3.4)(react@19.3.1)
       motion:
         specifier: ^13.4.6
         version: 13.4.6(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -54,8 +54,8 @@ importers:
         specifier: 16.5.3
         version: 16.5.3(@babel/core@7.29.21)(@opentelemetry/api@1.9.1)(@playwright/test@1.66.1)(@types/node@22.20.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       next-intl:
-        specifier: ^4.17.4
-        version: 4.17.4(@swc/helpers@0.5.24)(@types/react@19.3.4)(next@16.5.3(@babel/core@7.29.21)(@opentelemetry/api@1.9.1)(@playwright/test@1.66.1)(@types/node@22.20.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)
+        specifier: ^4.17.5
+        version: 4.17.5(@swc/helpers@0.5.24)(@types/react@19.3.4)(next@16.5.3(@babel/core@7.29.21)(@opentelemetry/api@1.9.1)(@playwright/test@1.66.1)(@types/node@22.20.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)
       react:
         specifier: 19.3.1
         version: 19.3.1
@@ -142,8 +142,8 @@ importers:
         specifier: ^4.24.1
         version: 4.24.1
       supabase:
-        specifier: ^3.7.0
-        version: 3.7.0
+        specifier: ^3.8.0
+        version: 3.8.0
       tailwindcss:
         specifier: ^4
         version: 4.3.5
@@ -1418,47 +1418,47 @@ packages:
     resolution: {integrity: sha512-NFOwPDrGJ+ojtTh2MAph3XRalBpwgCIg39owOxJL/MJGp0MN1SKO//J8N0XVmyA1rzc+xnKBM/NwW8RXdXG8Cw==}
     engines: {node: '>=22.0.0'}
 
-  '@supabase/cli-darwin-arm64@3.7.0':
-    resolution: {integrity: sha512-uAwr40Op8kSeyNGWTHjfWJhBQhvTXmMnprSMuXFhUFuanxbp7mOY/Fvd4zvQP8lrBOPOfEUHKrYX/8Yf3GI7Mw==}
+  '@supabase/cli-darwin-arm64@3.8.0':
+    resolution: {integrity: sha512-SiZPq584JZOPQK4NEK0KPlajuaI4xnIyIkGyKK6ZGPs7VPpr2Yy2XSSlRqSSanY+GbLHXQmHpC+hcGzXFQnerw==}
     cpu: [arm64]
     os: [darwin]
 
-  '@supabase/cli-darwin-x64@3.7.0':
-    resolution: {integrity: sha512-vKx5iKVAANmbc5fx6MityVsHd954cMg0RTTgelEuY9u6jSfW2J8AfPL8PK7EcJ7ImmkcSEusUdcjY5JySyhVxg==}
+  '@supabase/cli-darwin-x64@3.8.0':
+    resolution: {integrity: sha512-Q+XOLuaHet83Eleu4HzLlwxfP52FwLf3pGey0zxmNUSgDTj987fflw/52S0CbNpMtnRbACHtkaJ4mb5J3t0YUA==}
     cpu: [x64]
     os: [darwin]
 
-  '@supabase/cli-linux-arm64-musl@3.7.0':
-    resolution: {integrity: sha512-SNytu6AROjviLFip/j/u7roFRVcwrgOYWPjl/9jyQ/xqZJOD0eshsYZfM4ua5ZE4QMPc+AAb3/hmxmTe2zdz+w==}
+  '@supabase/cli-linux-arm64-musl@3.8.0':
+    resolution: {integrity: sha512-Z6uHaMszsF8PR+LfmPIaWWkBmvSk5XOPJE92srtxJiPIeQaGMXqJem8CXmUcBfeRWQxrv7KSeGU6H8BnfcAZqg==}
     cpu: [arm64]
     os: [linux]
     libc: [musl]
 
-  '@supabase/cli-linux-arm64@3.7.0':
-    resolution: {integrity: sha512-REBo5XEveNbu9Z2ZR7Uv5eYrTq5oU2QPOIAlfvnrdld1ZOYH+ncsBiEvtrvvnIgtBJnznzzYa2thc4rJKFyWNQ==}
+  '@supabase/cli-linux-arm64@3.8.0':
+    resolution: {integrity: sha512-SO0JSNA54GFgWeSxpCzDcXFiFtpVDFV8c5qF7ijBxMYpIqo8zrjU2nln8Vj1nLxLqEYANtgBs61sgeDGQfE1+w==}
     cpu: [arm64]
     os: [linux]
     libc: [glibc]
 
-  '@supabase/cli-linux-x64-musl@3.7.0':
-    resolution: {integrity: sha512-13a67lG59/0+yreBo2+AINbXTnpMiyiV0lPCFH7o1bgN6QkrPkRFFaAmJZGk2gCVgnZ1v7weYhsD3y06Olo5Fw==}
+  '@supabase/cli-linux-x64-musl@3.8.0':
+    resolution: {integrity: sha512-6qbIDB7Ix5uDVM9HnvuK5bOLjA0zDvqTXuisyvocN5ESoZIRy9fNWF4V/nVtJRr6XlfMth+gS0M6yei6RXJd0g==}
     cpu: [x64]
     os: [linux]
     libc: [musl]
 
-  '@supabase/cli-linux-x64@3.7.0':
-    resolution: {integrity: sha512-E1TlCcdjqyqdF4PFDQXKrfIat9TG/0/d+D7MYmiZE/AcmbiVr8cA8dTcTyNwMBQ8iZVcc30MqQLPqfqmFPAc/Q==}
+  '@supabase/cli-linux-x64@3.8.0':
+    resolution: {integrity: sha512-Q2D/0aJbegBa2KYcF683AocbbUX+B3idCBY+ptFdpCM8QMoU7v57iIBJJwWoU2ntYI5bu3TAsS1I5OSX2Yu77Q==}
     cpu: [x64]
     os: [linux]
     libc: [glibc]
 
-  '@supabase/cli-windows-arm64@3.7.0':
-    resolution: {integrity: sha512-dnA1m5PFvPlckkavkAdXdydHC3Zg9j9IDKki6AeoQsGzWeh8vhnNIwb/yov4w9dIF6ox7WxW+jzPqaRlIi5S/g==}
+  '@supabase/cli-windows-arm64@3.8.0':
+    resolution: {integrity: sha512-rnzgXpKMrQE3fy+hL9h/6rgCNegrWJt8Sj00869FuKc8eUrKkHAFS9c67ILHstYKg3ygvKiyROlspooQP9xgIQ==}
     cpu: [arm64]
     os: [win32]
 
-  '@supabase/cli-windows-x64@3.7.0':
-    resolution: {integrity: sha512-HAUJ0l5P071D7HbcqkjDkOiKFqDrclfEA5gXPSEehDgRvB85CVScq6NqsgiAytsU9Tqjx8BZeIMdHP63IepUAQ==}
+  '@supabase/cli-windows-x64@3.8.0':
+    resolution: {integrity: sha512-2w1qzg3DW4lxOMsYqstODx/NtxYCBZBYc5/YRALLAvRPgwXKh9CW04skv2pPiMXhfFuzY5VxhaihPOWQwE4RTw==}
     cpu: [x64]
     os: [win32]
 
@@ -1682,11 +1682,11 @@ packages:
   '@tailwindcss/postcss@4.3.5':
     resolution: {integrity: sha512-FAV37Tlx9wBiT/hkfgVD0Q6CWsP2oUX3lf28nrfjW8+ksILjnpuFulUqWDfNR4/ZiEHHDRBX8DUTzD1Rys687A==}
 
-  '@tanstack/query-core@5.108.9':
-    resolution: {integrity: sha512-ymbA7PTXmWQPAxCnw6FyOzsQuUQih6RbA0SE3hUIVitjIbgR0uni2RBg/hmCs5TiPJlQTidtDfwK6DRUrb7zRw==}
+  '@tanstack/query-core@5.109.0':
+    resolution: {integrity: sha512-D4HU6uqb2+PQfew0sr2nPJNrN3r10DNohrrlRoqaPXu8UznIt0VlIpfVRAlihfnmt3J0clIc/inD5qja5c2Weg==}
 
-  '@tanstack/react-query@5.108.9':
-    resolution: {integrity: sha512-YXyY8FDAJhBCoHvvHjbNCHsjIOgUMNMMmzrV+SMGzkMrLtxFOgPP7C0bvtEOQhYFmNqWVQa07xf93IbaX8aiww==}
+  '@tanstack/react-query@5.109.0':
+    resolution: {integrity: sha512-qjyRLMe2kAm2yfoKdj+epKcQ/OcFggVDvDAr1MHxrOnoRKTx9oHqdynnVXjuIG8NsP861td1QvwD4OTesUSdwg==}
     peerDependencies:
       '@types/react': ^18 || ^19
       react: ^18 || ^19
@@ -3277,8 +3277,8 @@ packages:
   lru-cache@5.1.1:
     resolution: {integrity: sha512-KpNARQA3Iwv+jTA0utUVVbrh+Jlrr1Fv0e56GGzAFOXN7dk/FviaDW8LHmK52DlcH4WP2n6gI8vN1aesBFgo9w==}
 
-  lucide-react@1.95.0:
-    resolution: {integrity: sha512-fPg1dm4dSJH0dxfjPSm08KfAXWxOm4p/uUJABiN4usg3fYueVD7pMkp7ndtHigv84aKGSTQFnpdN41f8cP0Bfg==}
+  lucide-react@1.96.0:
+    resolution: {integrity: sha512-ctA7nWIg+xWPGZZDZbvoQuwelmaE0jFLu4NDujKRCLvIH49gV7K/IC0ed+B45YeKo3Gxkd7cEnbups/9k07hhw==}
     peerDependencies:
       '@types/react': '*'
       react: ^16.5.1 || ^17.0.0 || ^18.0.0 || ^19.0.0
@@ -3384,8 +3384,8 @@ packages:
     resolution: {integrity: sha512-NMPBRMJgiQHjbd8phG3Vebdx4kZ1H121rbl5IkMqeOsahptB9BKo/d7oJ3zTXqTgagn2bWlNSXkh0QUGM31RYg==}
     engines: {node: '>=18'}
 
-  next-intl@4.17.4:
-    resolution: {integrity: sha512-JgC3W+ll4/zdQoHY/J9V1AE2Wkj4wc9vFxJPKzG0I4ZP8UG1bUfu9/ghLYrIpGJU5jptNIvbtCRv9YAVZY/4kQ==}
+  next-intl@4.17.5:
+    resolution: {integrity: sha512-W4SNURAA3Z6Y3T44EyAbwijM4qrPO/UmjkoKw9yfcPxFrmiqwQAq0jHFRId3HxigNF8c3HpZpHcCl+tEZEMIGw==}
     peerDependencies:
       '@types/react': ^16.8.0 || ^17.0.0 || ^18.0.0 || ^19.0.0
       next: ^12.0.0 || ^13.0.0 || ^14.0.0 || ^15.0.0 || ^16.0.0
@@ -4023,8 +4023,8 @@ packages:
       babel-plugin-macros:
         optional: true
 
-  supabase@3.7.0:
-    resolution: {integrity: sha512-ozBS1J5jt6u3y6FnH49hTyXdtZanz/D22bDBBWlnix9MpUM2RHEcgS3xWEMvJYhh8PF5k2LdbJuN/9QqnoQt/g==}
+  supabase@3.8.0:
+    resolution: {integrity: sha512-vn7R4bNzeyVPfnFHEGx6oGkOxUwCD/A1Pt6pPyYkRDTgHK1vVK6PjRUFKwx7CHmUAn1CTuniZPMwOKspXWlVdg==}
     hasBin: true
 
   supports-color@7.2.0:
@@ -5510,28 +5510,28 @@ snapshots:
     dependencies:
       tslib: 2.8.1
 
-  '@supabase/cli-darwin-arm64@3.7.0':
+  '@supabase/cli-darwin-arm64@3.8.0':
     optional: true
 
-  '@supabase/cli-darwin-x64@3.7.0':
+  '@supabase/cli-darwin-x64@3.8.0':
     optional: true
 
-  '@supabase/cli-linux-arm64-musl@3.7.0':
+  '@supabase/cli-linux-arm64-musl@3.8.0':
     optional: true
 
-  '@supabase/cli-linux-arm64@3.7.0':
+  '@supabase/cli-linux-arm64@3.8.0':
     optional: true
 
-  '@supabase/cli-linux-x64-musl@3.7.0':
+  '@supabase/cli-linux-x64-musl@3.8.0':
     optional: true
 
-  '@supabase/cli-linux-x64@3.7.0':
+  '@supabase/cli-linux-x64@3.8.0':
     optional: true
 
-  '@supabase/cli-windows-arm64@3.7.0':
+  '@supabase/cli-windows-arm64@3.8.0':
     optional: true
 
-  '@supabase/cli-windows-x64@3.7.0':
+  '@supabase/cli-windows-x64@3.8.0':
     optional: true
 
   '@supabase/functions-js@2.121.0':
@@ -5701,11 +5701,11 @@ snapshots:
       postcss: 8.5.35
       tailwindcss: 4.3.5
 
-  '@tanstack/query-core@5.108.9': {}
+  '@tanstack/query-core@5.109.0': {}
 
-  '@tanstack/react-query@5.108.9(@types/react@19.3.4)(react@19.3.1)':
+  '@tanstack/react-query@5.109.0(@types/react@19.3.4)(react@19.3.1)':
     dependencies:
-      '@tanstack/query-core': 5.108.9
+      '@tanstack/query-core': 5.109.0
       react: 19.3.1
     optionalDependencies:
       '@types/react': 19.3.4
@@ -7377,7 +7377,7 @@ snapshots:
     dependencies:
       yallist: 3.1.1
 
-  lucide-react@1.95.0(@types/react@19.3.4)(react@19.3.1):
+  lucide-react@1.96.0(@types/react@19.3.4)(react@19.3.1):
     dependencies:
       react: 19.3.1
     optionalDependencies:
@@ -7453,7 +7453,7 @@ snapshots:
     dependencies:
       content-type: 2.1.0
 
-  next-intl@4.17.4(@swc/helpers@0.5.24)(@types/react@19.3.4)(next@16.5.3(@babel/core@7.29.21)(@opentelemetry/api@1.9.1)(@playwright/test@1.66.1)(@types/node@22.20.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1):
+  next-intl@4.17.5(@swc/helpers@0.5.24)(@types/react@19.3.4)(next@16.5.3(@babel/core@7.29.21)(@opentelemetry/api@1.9.1)(@playwright/test@1.66.1)(@types/node@22.20.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1):
     dependencies:
       '@eloqnt/extractor': 0.1.2(@swc/helpers@0.5.24)
       '@eloqnt/icu-minify': 4.16.1
@@ -8158,16 +8158,16 @@ snapshots:
     optionalDependencies:
       '@babel/core': 7.29.21
 
-  supabase@3.7.0:
+  supabase@3.8.0:
     optionalDependencies:
-      '@supabase/cli-darwin-arm64': 3.7.0
-      '@supabase/cli-darwin-x64': 3.7.0
-      '@supabase/cli-linux-arm64': 3.7.0
-      '@supabase/cli-linux-arm64-musl': 3.7.0
-      '@supabase/cli-linux-x64': 3.7.0
-      '@supabase/cli-linux-x64-musl': 3.7.0
-      '@supabase/cli-windows-arm64': 3.7.0
-      '@supabase/cli-windows-x64': 3.7.0
+      '@supabase/cli-darwin-arm64': 3.8.0
+      '@supabase/cli-darwin-x64': 3.8.0
+      '@supabase/cli-linux-arm64': 3.8.0
+      '@supabase/cli-linux-arm64-musl': 3.8.0
+      '@supabase/cli-linux-x64': 3.8.0
+      '@supabase/cli-linux-x64-musl': 3.8.0
+      '@supabase/cli-windows-arm64': 3.8.0
+      '@supabase/cli-windows-x64': 3.8.0
 
   supports-color@7.2.0:
     dependencies:
